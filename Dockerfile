@@ -1,11 +1,25 @@
-FROM gradle:8.9-jdk21-alpine AS build
-WORKDIR /src
-COPY . .
-RUN gradle installDist --no-daemon
+FROM gradle:8.6.0-jdk21 AS cache-deps
+WORKDIR /home/gradle/app
 
-FROM eclipse-temurin:21-jre-alpine
-RUN apk add --no-cache bash curl jq
+COPY gradlew .
+COPY gradle gradle
+COPY build.gradle.kts settings.gradle.kts gradle.properties ./
+
+RUN ./gradlew dependencies --no-daemon || true
+
+FROM gradle:8.6.0-jdk21 AS build
+WORKDIR /home/gradle/app
+
+COPY --from=cache-deps /home/gradle/.gradle /home/gradle/.gradle
+
+COPY . .
+
+RUN ./gradlew buildFatJar --no-daemon
+
+FROM amazoncorretto:21 AS runtime
 WORKDIR /app
-COPY --from=build /src/build/install/node-agent /app/node-agent
-EXPOSE 8081
-ENTRYPOINT ["/app/node-agent/bin/node-agent"]
+
+COPY --from=build /home/gradle/app/build/libs/*.jar app.jar
+
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "app.jar"]
