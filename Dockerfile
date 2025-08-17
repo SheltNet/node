@@ -5,7 +5,6 @@ COPY gradlew .
 COPY gradle gradle
 COPY build.gradle.kts settings.gradle.kts gradle.properties ./
 
-RUN chmod +x ./gradlew
 RUN ./gradlew dependencies --no-daemon || true
 
 FROM gradle:8.6.0-jdk21 AS build
@@ -15,7 +14,6 @@ COPY --from=cache-deps /home/gradle/.gradle /home/gradle/.gradle
 
 COPY . .
 
-RUN chmod +x ./gradlew
 RUN ./gradlew buildFatJar --no-daemon
 
 FROM amazoncorretto:21 AS runtime
