@@ -1,38 +1,25 @@
 services:
-  xray:
-    image: teddysun/xray:latest
-    container_name: xray
-    restart: unless-stopped
-    network_mode: host
-    volumes:
-      - ./xray/runtime:/etc/xray:rw
-      - ./xray/logs:/var/log/xray:rw
-    command: [ "-config", "/etc/xray/config.json" ]
-    healthcheck:
-      test: [ "CMD-SHELL", "xray -test -config /etc/xray/config.json >/dev/null 2>&1 || exit 1" ]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-
-  node-agent:
-    build: .
-    container_name: node-agent
-    restart: unless-stopped
+  shelt-node:
+    build:
+      context: .
+      dockerfile: container/Dockerfile
+    container_name: shelt-node
     environment:
-      NODE_AGENT_TOKEN: ${NODE_AGENT_TOKEN}
-      NODE_ID: ${NODE_ID}
-      XRAY_CONFIG_PATH: /xray/config.json
-      XRAY_BIN: xray
-      KEEP_VERSIONS: "10"
-    network_mode: host
+      NODE_AGENT_TOKEN: "dev-token"
+      NODE_ID: "node-1"
+      CONF_DIR: "/data/xray"
+      XRAY_BIN: "/usr/local/bin/xray"
+      HTTP_PORT: "8081"
+    ports:
+      - "8081:8081"
+      - "443:443"
     volumes:
-      - ./xray/runtime:/xray:rw
-      - ./xray/logs:/var/log/xray:rw
-    depends_on:
-      xray:
-        condition: service_healthy
+      - ./data:/data
+    cap_add:
+      - NET_BIND_SERVICE
+    restart: unless-stopped
     healthcheck:
-      test: [ "CMD", "curl", "-sf", "http://127.0.0.1:8081/v1/health" ]
-      interval: 30s
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/v1/health | grep -q '\"ok\":true'"]
+      interval: 15s
       timeout: 3s
-      retries: 5
+      retries: 10

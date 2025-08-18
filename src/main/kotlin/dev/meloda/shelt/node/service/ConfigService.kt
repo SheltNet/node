@@ -92,8 +92,17 @@ class ConfigService(private val configPath: Path, private val keepVersions: Int,
     }
 
     fun restartXray() {
-        // try docker first (most common), then fallback to process reload
-        runQuiet("/usr/bin/env", "sh", "-lc", "docker restart xray >/dev/null 2>&1 || true")
+//        runQuiet("/usr/bin/env", "sh", "-lc", "docker restart xray >/dev/null 2>&1 || true")
+        restartXrayChild()
+    }
+
+    private fun restartXrayChild(): Boolean {
+        try { Runtime.getRuntime().exec(arrayOf("pkill","-f","/usr/local/bin/xray")).waitFor() } catch (_: Exception) {}
+        val bin = System.getenv("XRAY_BIN") ?: "/usr/local/bin/xray"
+        val cfg = System.getenv("XRAY_CONFIG_PATH") ?: "/data/xray/current.json"
+        val pb = ProcessBuilder(bin, "-config", cfg).redirectErrorStream(true)
+        pb.start()
+        return true
     }
 
     fun tailLogs(lines: Int): String {

@@ -1,10 +1,6 @@
 package dev.meloda.shelt.node.api
 
-import com.xray.app.stats.command.GetStatsRequest
-import com.xray.app.stats.command.StatsServiceGrpc
 import dev.meloda.shelt.node.service.ConfigService
-import io.grpc.ManagedChannelBuilder
-import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.request.*
@@ -17,7 +13,7 @@ import java.nio.file.Path
 
 private val token: String = System.getenv("NODE_AGENT_TOKEN") ?: "dev-token"
 private val nodeId: String = System.getenv("NODE_ID") ?: "node-unknown"
-private val xrayConfigPath: Path = Path.of(System.getenv("XRAY_CONFIG_PATH") ?: "/xray/config.json")
+private val xrayConfigPath: Path = Path.of(System.getenv("CONF_DIR")?.plus("/config.json") ?: "/data/xray/config.json")
 private val keepVersions: Int = (System.getenv("KEEP_VERSIONS") ?: "10").toInt()
 private val xrayBin: String = System.getenv("XRAY_BIN") ?: "xray"
 
@@ -78,23 +74,6 @@ fun Application.routes() {
             val body = call.receiveText()
             val res = svc.applyCandidate(body)
             call.respond(ApplyResp(applied = true, sha = res.currentSha, prevSha = res.prevSha))
-        }
-
-        get("/v1/uptime") {
-            val channel = NettyChannelBuilder
-                .forAddress("xray", 10085)  // имя сервиса из docker-compose
-                .usePlaintext()
-                .build()
-
-            val stub = StatsServiceGrpc.newBlockingStub(channel)
-            val resp = stub.getStats(
-                GetStatsRequest.newBuilder()
-                    .setName("xray.uptime")
-                    .setReset(false)
-                    .build()
-            )
-            channel.shutdown()
-            call.respondText { resp.stat.value.toString() }
         }
 
         get("/v1/config") {
