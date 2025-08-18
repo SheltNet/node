@@ -119,7 +119,7 @@ class ConfigService(private val configPath: Path, private val keepVersions: Int,
     private fun testConfig(path: Path): Boolean {
         return try {
             println("xray bin: $xrayBin; configPath: $path")
-            run("/xray/bin/xray", "-test", "-config", "$path"); true
+            run(xrayBin, "-test", "-config", "$path"); true
 //            run("xray -test -config /etc$path"); true
 //            run("/usr/bin/env", "sh", "-lc", "/etc/xray -test -config $path"); true
 //            run("/usr/bin/env", "sh", "-lc", "$xrayBin -test -config $path"); true
