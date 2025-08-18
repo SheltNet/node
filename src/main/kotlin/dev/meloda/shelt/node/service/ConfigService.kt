@@ -106,10 +106,9 @@ class ConfigService(private val configPath: Path, private val keepVersions: Int,
     }
 
     fun tailLogs(lines: Int): String {
-//        val acc = if (Files.exists(accessLog)) run("/usr/bin/env", "sh", "-lc", "tail -n $lines ${accessLog}") else ""
-//        val err = if (Files.exists(errorLog)) run("/usr/bin/env", "sh", "-lc", "tail -n $lines ${errorLog}") else ""
-//        return "==== access.log ====\n$acc\n\n==== error.log ====\n$err"
-        return ""
+        val acc = if (Files.exists(accessLog)) run("/usr/bin/env", "sh", "-lc", "tail -n $lines ${accessLog}") else ""
+        val err = if (Files.exists(errorLog)) run("/usr/bin/env", "sh", "-lc", "tail -n $lines ${errorLog}") else ""
+        return "==== access.log ====\n$acc\n\n==== error.log ====\n$err"
     }
 
     private fun pruneHistory() {

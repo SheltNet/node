@@ -33,6 +33,8 @@ RUN set -eux; \
     install -m 0755 /tmp/xray/xray /usr/local/bin/xray && \
     rm -rf /tmp/xray /tmp/xray.zip
 
+RUN mkdir -p /var/log/xray
+
 WORKDIR /app
 
 # копируем собранный jar из build-стейджа
