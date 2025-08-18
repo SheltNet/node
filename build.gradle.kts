@@ -23,13 +23,13 @@ repositories {
 }
 
 dependencies {
-    implementation("io.ktor:ktor-server-core-jvm:2.3.11")
-    implementation("io.ktor:ktor-server-netty-jvm:2.3.11")
-    implementation("io.ktor:ktor-server-content-negotiation-jvm:2.3.11")
-    implementation("io.ktor:ktor-serialization-kotlinx-json-jvm:2.3.11")
-    implementation("io.ktor:ktor-server-call-id:2.3.11")
-    implementation("io.ktor:ktor-server-default-headers:2.3.11")
-    implementation("io.ktor:ktor-server-cors:2.3.11")
+    implementation("io.ktor:ktor-server-core-jvm:3.2.3")
+    implementation("io.ktor:ktor-server-netty-jvm:3.2.3")
+    implementation("io.ktor:ktor-server-content-negotiation-jvm:3.2.3")
+    implementation("io.ktor:ktor-serialization-kotlinx-json-jvm:3.2.3")
+    implementation("io.ktor:ktor-server-call-id:3.2.3")
+    implementation("io.ktor:ktor-server-default-headers:3.2.3")
+    implementation("io.ktor:ktor-server-cors:3.2.3")
     implementation("ch.qos.logback:logback-classic:1.5.13")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
 }
