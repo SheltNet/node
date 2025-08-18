@@ -31,7 +31,7 @@ dependencies {
     implementation("io.ktor:ktor-server-default-headers:2.3.11")
     implementation("io.ktor:ktor-server-cors:2.3.11")
     implementation("ch.qos.logback:logback-classic:1.5.13")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
 }
 
 tasks.test {
