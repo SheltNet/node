@@ -2,7 +2,7 @@ services:
   shelt-node:
     build:
       context: .
-      dockerfile: container/Dockerfile
+      dockerfile: Dockerfile
     container_name: shelt-node
     environment:
       NODE_AGENT_TOKEN: "dev-token"

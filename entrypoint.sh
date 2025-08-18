@@ -9,20 +9,17 @@ set -euo pipefail
 
 mkdir -p "$CONF_DIR/config.d"
 
-# Бутстрап минимального конфига, если current.json отсутствует
 if [ ! -e "$CONF_DIR/config.json" ]; then
   echo '{ "inbounds":[], "outbounds":[{"protocol":"freedom"}] }' > "$CONF_DIR/config.d/bootstrap.json"
-  ln -sf ./config.d/bootstrap.json "$CONF_DIR/current.json" || echo "$CONF_DIR/config.d/bootstrap.json" > "$CONF_DIR/config.json"
+  cp "$CONF_DIR/config.d/bootstrap.json" "$CONF_DIR/config.json"
 fi
 
-# Запускаем Xray один раз как child
+# Запускаем Xray в фоне
 "$XRAY_BIN" -config "$CONF_DIR/config.json" >/dev/stdout 2>&1 &
 echo $! > /tmp/xray.pid
 
-# Указываем агенту, где лежит конфиг
 export XRAY_CONFIG_PATH="$CONF_DIR/config.json"
 
-# Ищем jar агента
 AGENT_JAR=$(ls /app/*-all.jar 2>/dev/null | head -n1 || ls /app/*.jar 2>/dev/null | head -n1)
 [ -n "$AGENT_JAR" ] || { echo "[entrypoint] ERROR: no agent jar in /app"; exit 1; }
 
