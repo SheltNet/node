@@ -4,6 +4,7 @@ import com.xray.app.stats.command.GetStatsRequest
 import com.xray.app.stats.command.StatsServiceGrpc
 import dev.meloda.shelt.node.service.ConfigService
 import io.grpc.ManagedChannelBuilder
+import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.request.*
@@ -80,7 +81,7 @@ fun Application.routes() {
         }
 
         get("/v1/uptime") {
-            val ch = ManagedChannelBuilder.forAddress("xray", 10085).usePlaintext().build()
+            val ch = NettyChannelBuilder.forAddress("xray", 10085).usePlaintext().build()
             val stub = StatsServiceGrpc.newBlockingStub(ch)
             val resp = stub.getStats(
                 GetStatsRequest.newBuilder()
