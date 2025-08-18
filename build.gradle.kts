@@ -12,7 +12,7 @@ group = "dev.meloda"
 version = "1.0-SNAPSHOT"
 
 application {
-    mainClass.set("dev.meloda.shelt.ApplicationKt")
+    mainClass.set("dev.meloda.shelt.node.ApplicationKt")
 
     val isDevelopment: Boolean = project.ext.has("development")
     applicationDefaultJvmArgs = listOf("-Dio.ktor.development=$isDevelopment")
