@@ -19,8 +19,9 @@ WORKDIR /app
 COPY --from=build /src/**/build/libs/*.jar /app/
 
 COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh && useradd -m -u 10001 agent && mkdir -p /data/xray && chown -R agent:agent /data
-USER agent
+RUN chmod +x /entrypoint.sh && mkdir -p /data/xray # && useradd -m -u 10001 agent && mkdir -p /data/xray && chown -R agent:agent /data
+#USER agent
+#USER 1000
 
 ENV CONF_DIR=/data/xray \
     XRAY_BIN=/usr/local/bin/xray \
