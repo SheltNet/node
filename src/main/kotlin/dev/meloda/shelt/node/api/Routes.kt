@@ -13,7 +13,7 @@ import java.nio.file.Path
 
 private val token: String = System.getenv("NODE_AGENT_TOKEN") ?: "dev-token"
 private val nodeId: String = System.getenv("NODE_ID") ?: "node-unknown"
-private val xrayConfigPath: Path = Path.of(System.getenv("XRAY_CONFIG_PATH") ?: "/xray/config.json")
+private val xrayConfigPath: Path = Path.of(System.getenv("XRAY_CONFIG_PATH") ?: "/usr/local/etc/xray/config.json")
 private val keepVersions: Int = (System.getenv("KEEP_VERSIONS") ?: "10").toInt()
 private val xrayBin: String = System.getenv("XRAY_BIN") ?: "xray"
 
