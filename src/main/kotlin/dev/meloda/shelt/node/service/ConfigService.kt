@@ -16,8 +16,8 @@ data class RollbackResult(val ok: Boolean, val restoredSha: String?)
 class ConfigService(private val configPath: Path, private val keepVersions: Int, private val xrayBin: String) {
 
     private val runtimeDir = configPath.parent
-    private val prevPath = runtimeDir.resolve("config.json.prev")
-    private val candPath = runtimeDir.resolve("config.json.candidate")
+    private val prevPath = runtimeDir.resolve("config.prev.json")
+    private val candPath = runtimeDir.resolve("config.candidate.json")
     private val historyDir = runtimeDir.resolve(".history")
     private val accessLog = Path.of("/var/log/xray/access.log")
     private val errorLog = Path.of("/var/log/xray/error.log")
