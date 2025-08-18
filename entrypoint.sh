@@ -23,7 +23,7 @@ echo $! > /tmp/xray.pid
 export XRAY_CONFIG_PATH="$CONF_DIR/config.json"
 
 #AGENT_JAR=$(ls /app/*-all.jar 2>/dev/null | head -n1 || ls /app/*.jar 2>/dev/null | head -n1)
-AGENT_JAR=app.jar
+AGENT_JAR=/app/app.jar
 [ -n "$AGENT_JAR" ] || { echo "[entrypoint] ERROR: no agent jar in /app"; exit 1; }
 
 exec /usr/bin/dumb-init -- java -jar "$AGENT_JAR"
