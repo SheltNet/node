@@ -2,30 +2,51 @@
 FROM gradle:8.7-jdk21-alpine AS build
 WORKDIR /src
 COPY . .
-RUN --mount=type=cache,target=/root/.gradle (./gradlew shadowJar || ./gradlew build -x test)
+# кэш для gradle
+RUN --mount=type=cache,target=/root/.gradle \
+    ( ./gradlew --no-daemon shadowJar || ./gradlew --no-daemon build -x test )
+
+# найдём любой собранный jar (в приоритете fat/ALL) и положим в /src/out/app.jar
+RUN set -eux; \
+    mkdir -p /src/out; \
+    JAR="$(find . -type f \
+        \( -path '*/build/libs/*-all.jar' -o -path '*/build/libs/*-shadow.jar' -o -path '*/build/libs/*-fat.jar' -o -path '*/build/libs/*.jar' \) \
+        | head -n1)"; \
+    [ -n "$JAR" ]; \
+    cp "$JAR" /src/out/app.jar
 
 # ---------- runtime ----------
-FROM debian:bookworm-slim
+# берём готовый JRE 21 (java уже есть)
+FROM eclipse-temurin:21-jre-jammy AS runtime
+
 ARG XRAY_VER=1.8.23
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl dumb-init unzip && rm -rf /var/lib/apt/lists/*
+
+# базовые утилиты + dumb-init + curl/unzip для установки Xray + bash (если entrypoint на bash)
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates curl unzip dumb-init bash && \
+    rm -rf /var/lib/apt/lists/*
 
 # Install Xray
-RUN curl -fsSL -o /tmp/xray.zip https://github.com/XTLS/Xray-core/releases/download/v${XRAY_VER}/Xray-linux-64.zip \
- && unzip /tmp/xray.zip -d /tmp/xray \
- && install -m 0755 /tmp/xray/xray /usr/local/bin/xray \
- && rm -rf /tmp/xray /tmp/xray.zip
+RUN set -eux; \
+    curl -fsSL -o /tmp/xray.zip "https://github.com/XTLS/Xray-core/releases/download/v${XRAY_VER}/Xray-linux-64.zip" && \
+    unzip /tmp/xray.zip -d /tmp/xray && \
+    install -m 0755 /tmp/xray/xray /usr/local/bin/xray && \
+    rm -rf /tmp/xray /tmp/xray.zip
 
 WORKDIR /app
-COPY --from=build /src/**/build/libs/*.jar app.jar
 
+# копируем собранный jar из build-стейджа
+COPY --from=build /src/out/app.jar /app/app.jar
+
+# entrypoint
 COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh && mkdir -p /data/xray # && useradd -m -u 10001 agent && mkdir -p /data/xray && chown -R agent:agent /data
-#USER agent
-#USER 1000
+RUN chmod +x /entrypoint.sh && mkdir -p /data/xray
 
 ENV CONF_DIR=/data/xray \
     XRAY_BIN=/usr/local/bin/xray \
     HTTP_PORT=8081
 
 EXPOSE 8081 443
-ENTRYPOINT ["/entrypoint.sh"]
+
+# dumb-init будет PID 1 и корректно ловить сигналы
+ENTRYPOINT ["/usr/bin/dumb-init","--","/entrypoint.sh"]
