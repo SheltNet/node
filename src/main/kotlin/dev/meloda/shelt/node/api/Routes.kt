@@ -81,19 +81,19 @@ fun Application.routes() {
         }
 
         get("/v1/uptime") {
-            val ch = NettyChannelBuilder
-                .forTarget("dns:///xray:10085")  // явная схема DNS
-                .usePlaintext()                  // API только внутри докер-сети
+            val channel = NettyChannelBuilder
+                .forAddress("xray", 10085)  // имя сервиса из docker-compose
+                .usePlaintext()
                 .build()
 
-            val stub = StatsServiceGrpc.newBlockingStub(ch)
+            val stub = StatsServiceGrpc.newBlockingStub(channel)
             val resp = stub.getStats(
                 GetStatsRequest.newBuilder()
                     .setName("xray.uptime")
                     .setReset(false)
                     .build()
             )
-            ch.shutdown()
+            channel.shutdown()
             call.respondText { resp.stat.value.toString() }
         }
 
