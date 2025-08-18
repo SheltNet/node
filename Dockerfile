@@ -18,7 +18,7 @@ RUN curl -fsSL -o /tmp/xray.zip https://github.com/XTLS/Xray-core/releases/downl
 WORKDIR /app
 COPY --from=build /src/**/build/libs/*.jar /app/
 
-COPY container/entrypoint.sh /entrypoint.sh
+COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh && useradd -m -u 10001 agent && mkdir -p /data/xray && chown -R agent:agent /data
 USER agent
 
