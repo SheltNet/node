@@ -112,7 +112,8 @@ class ConfigService(private val configPath: Path, private val keepVersions: Int,
             println("xray bin: $xrayBin; configPath: $path")
             run("/usr/bin/env", "sh", "-lc", "/etc/xray -test -config $path"); true
 //            run("/usr/bin/env", "sh", "-lc", "$xrayBin -test -config $path"); true
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            e.printStackTrace()
             false
         }
     }
