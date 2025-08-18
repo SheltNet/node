@@ -19,7 +19,7 @@ RUN set -eux; \
 # берём готовый JRE 21 (java уже есть)
 FROM eclipse-temurin:21-jre-jammy AS runtime
 
-ARG XRAY_VER=1.8.23
+ARG XRAY_VER=25.8.3
 
 # базовые утилиты + dumb-init + curl/unzip для установки Xray + bash (если entrypoint на bash)
 RUN apt-get update && \
