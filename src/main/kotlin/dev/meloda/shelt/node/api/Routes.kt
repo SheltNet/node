@@ -1,6 +1,9 @@
 package dev.meloda.shelt.node.api
 
+import com.xray.app.stats.command.GetStatsRequest
+import com.xray.app.stats.command.StatsServiceGrpc
 import dev.meloda.shelt.node.service.ConfigService
+import io.grpc.ManagedChannelBuilder
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.request.*
@@ -74,6 +77,19 @@ fun Application.routes() {
             val body = call.receiveText()
             val res = svc.applyCandidate(body)
             call.respond(ApplyResp(applied = true, sha = res.currentSha, prevSha = res.prevSha))
+        }
+
+        get("/v1/uptime") {
+            val ch = ManagedChannelBuilder.forAddress("http://localhost", 10085).usePlaintext().build()
+            val stub = StatsServiceGrpc.newBlockingStub(ch)
+            val resp = stub.getStats(
+                GetStatsRequest.newBuilder()
+                    .setName("xray.uptime")
+                    .setReset(false)
+                    .build()
+            )
+            ch.shutdown()
+            call.respondText { resp.stat.value.toString() }
         }
 
         get("/v1/config") {

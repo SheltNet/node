@@ -32,6 +32,14 @@ dependencies {
     implementation("io.ktor:ktor-server-cors:2.3.11")
     implementation("ch.qos.logback:logback-classic:1.5.13")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
+
+
+    implementation(project(":xray-proto-stubs"))
+    implementation("io.grpc:grpc-netty-shaded:1.66.0")
+    implementation("io.grpc:grpc-stub:1.66.0")
+    implementation("io.grpc:grpc-protobuf:1.66.0")
+    implementation("com.google.protobuf:protobuf-java:3.25.5")
+    implementation(kotlin("stdlib"))
 }
 
 tasks.test {
