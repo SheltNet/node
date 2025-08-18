@@ -80,7 +80,7 @@ fun Application.routes() {
         }
 
         get("/v1/uptime") {
-            val ch = ManagedChannelBuilder.forAddress("localhost", 10085).usePlaintext().build()
+            val ch = ManagedChannelBuilder.forAddress("xray", 10085).usePlaintext().build()
             val stub = StatsServiceGrpc.newBlockingStub(ch)
             val resp = stub.getStats(
                 GetStatsRequest.newBuilder()
