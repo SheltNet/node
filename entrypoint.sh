@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "[entrypoint] FAIL line $LINENO code $?" >&2' ERR
+set -x
 
 : "${CONF_DIR:=/data/xray}"
 : "${XRAY_BIN:=/usr/local/bin/xray}"
