@@ -48,6 +48,10 @@ class ConfigService(private val configPath: Path, private val keepVersions: Int,
         return Status(xrayUp, curSha, prevSha, appliedAt, tail)
     }
 
+    fun getCurrentConfig(): String {
+        return Files.readString(configPath)
+    }
+
     fun applyCandidate(rawJson: String): ApplyResult {
         // 1) write candidate
         Files.writeString(candPath, rawJson)

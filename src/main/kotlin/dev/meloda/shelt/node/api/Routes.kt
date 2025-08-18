@@ -76,6 +76,10 @@ fun Application.routes() {
             call.respond(ApplyResp(applied = true, sha = res.currentSha, prevSha = res.prevSha))
         }
 
+        get("/v1/config") {
+            call.respondText { svc.getCurrentConfig() }
+        }
+
         post("/v1/rollback") {
             val rb = svc.rollback()
             call.respond(RollbackResp(ok = rb.ok, restoredSha = rb.restoredSha))
