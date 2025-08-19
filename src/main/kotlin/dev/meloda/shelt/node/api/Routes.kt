@@ -58,13 +58,11 @@ fun Application.routes() {
 
         // Simple bearer check for mutating endpoints
         intercept(ApplicationCallPipeline.Plugins) {
-            if (call.request.httpMethod in listOf(HttpMethod.Post, HttpMethod.Delete)) {
-                val auth = call.request.headers[HttpHeaders.Authorization]
-                if (token.isNotBlank()) {
-                    if (auth != "Bearer $token") {
-                        call.respond(HttpStatusCode.Unauthorized, "Unauthorized")
-                        finish()
-                    }
+            val auth = call.request.headers[HttpHeaders.Authorization]
+            if (token.isNotBlank()) {
+                if (auth != "Bearer $token") {
+                    call.respond(HttpStatusCode.Unauthorized, "Unauthorized")
+                    finish()
                 }
             }
         }
