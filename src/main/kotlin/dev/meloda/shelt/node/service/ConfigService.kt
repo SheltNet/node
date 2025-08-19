@@ -92,7 +92,6 @@ class ConfigService(private val configPath: Path, private val keepVersions: Int,
     }
 
     fun restartXray() {
-//        runQuiet("/usr/bin/env", "sh", "-lc", "docker restart xray >/dev/null 2>&1 || true")
         restartXrayChild()
     }
 
@@ -106,8 +105,8 @@ class ConfigService(private val configPath: Path, private val keepVersions: Int,
     }
 
     fun tailLogs(lines: Int): String {
-        val acc = if (Files.exists(accessLog)) run("/usr/bin/env", "sh", "-lc", "tail -n $lines ${accessLog}") else ""
-        val err = if (Files.exists(errorLog)) run("/usr/bin/env", "sh", "-lc", "tail -n $lines ${errorLog}") else ""
+        val acc = if (Files.exists(accessLog)) run("/usr/bin/env", "sh", "-lc", "tail -n $lines $accessLog") else ""
+        val err = if (Files.exists(errorLog)) run("/usr/bin/env", "sh", "-lc", "tail -n $lines $errorLog") else ""
         return "==== access.log ====\n$acc\n\n==== error.log ====\n$err"
     }
 
@@ -118,11 +117,7 @@ class ConfigService(private val configPath: Path, private val keepVersions: Int,
 
     private fun testConfig(path: Path): Boolean {
         return try {
-            println("xray bin: $xrayBin; configPath: $path")
             run(xrayBin, "-test", "-config", "$path"); true
-//            run("xray -test -config /etc$path"); true
-//            run("/usr/bin/env", "sh", "-lc", "/etc/xray -test -config $path"); true
-//            run("/usr/bin/env", "sh", "-lc", "$xrayBin -test -config $path"); true
         } catch (e: Exception) {
             e.printStackTrace()
             false
