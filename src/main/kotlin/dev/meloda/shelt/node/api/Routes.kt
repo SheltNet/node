@@ -24,7 +24,7 @@ data class ApplyResp(val applied: Boolean, val sha: String, val prevSha: String?
 data class RollbackResp(val ok: Boolean, val restoredSha: String?)
 
 @Serializable
-data class HealthResp(val ok: Boolean = true, val node_id: String)
+data class HealthResp(val ok: Boolean, val node_id: String)
 
 @Serializable
 data class StatusResp(
@@ -40,7 +40,7 @@ fun Application.routes() {
     val svc = ConfigService(xrayConfigPath, keepVersions, xrayBin)
 
     routing {
-        get("/v1/health") { call.respond(HealthResp(node_id = nodeId)) }
+        get("/v1/health") { call.respond(HealthResp(ok = true, node_id = nodeId)) }
 
         get("/v1/status") {
             val st = svc.status()
