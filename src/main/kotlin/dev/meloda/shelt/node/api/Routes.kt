@@ -74,7 +74,9 @@ fun Application.routes() {
         }
 
         get("/v1/config") {
-            call.respondText { svc.getCurrentConfig() }
+            call.respondText(contentType = ContentType.Application.Json) {
+                svc.getCurrentConfig()
+            }
         }
 
         post("/v1/rollback") {
