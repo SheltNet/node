@@ -23,15 +23,29 @@ repositories {
 }
 
 dependencies {
-    implementation("io.ktor:ktor-server-core-jvm:2.3.11")
-    implementation("io.ktor:ktor-server-netty-jvm:2.3.11")
-    implementation("io.ktor:ktor-server-content-negotiation-jvm:2.3.11")
-    implementation("io.ktor:ktor-serialization-kotlinx-json-jvm:2.3.11")
-    implementation("io.ktor:ktor-server-call-id:2.3.11")
-    implementation("io.ktor:ktor-server-default-headers:2.3.11")
-    implementation("io.ktor:ktor-server-cors:2.3.11")
-    implementation("ch.qos.logback:logback-classic:1.5.13")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
+//    val ktorVersion = "3.2.3"
+//    implementation("io.ktor:ktor-server-core-jvm:$ktorVersion")
+//    implementation("io.ktor:ktor-server-netty-jvm:$ktorVersion")
+//    implementation("io.ktor:ktor-server-content-negotiation-jvm:$ktorVersion")
+//    implementation("io.ktor:ktor-serialization-kotlinx-json-jvm:$ktorVersion")
+//    implementation("io.ktor:ktor-server-call-id:$ktorVersion")
+//    implementation("io.ktor:ktor-server-default-headers:$ktorVersion")
+//    implementation("io.ktor:ktor-server-cors:$ktorVersion")
+//    implementation("ch.qos.logback:logback-classic:1.5.18")
+//    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+
+    implementation(libs.ktor.server.core)
+    implementation(libs.ktor.server.netty)
+    implementation(libs.ktor.server.content.negotiation)
+    implementation(libs.ktor.serialization.kotlinx.json)
+    implementation(libs.ktor.server.request.validation)
+    implementation(libs.ktor.server.status.pages)
+    implementation(libs.ktor.server.rate.limit)
+    implementation(libs.ktor.server.call.logging)
+    implementation(libs.ktor.server.auth)
+
+    implementation(libs.logback.classic)
+    implementation(libs.org.jetbrains.kotlinx.serialization.json)
 }
 
 tasks.test {

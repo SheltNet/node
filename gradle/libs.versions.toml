@@ -2,11 +2,11 @@
 exposed = "0.61.0"
 h2 = "2.3.232"
 koin = "4.1.0"
-kotlin = "2.2.0"
+kotlin = "2.2.10"
 ktor = "3.2.3"
 logback = "1.5.18"
 postgres = "42.7.7"
-ksp = "2.2.0-2.0.2"
+ksp = "2.2.10-2.0.2"
 sqlite-jdbc = "3.50.3.0"
 bcrypt = "0.4"
 kotlinx-serialization = "1.9.0"
@@ -18,7 +18,6 @@ ktor-server-request-validation = { module = "io.ktor:ktor-server-request-validat
 ktor-server-status-pages = { module = "io.ktor:ktor-server-status-pages", version.ref = "ktor" }
 ktor-server-rate-limit = { module = "io.ktor:ktor-server-rate-limit", version.ref = "ktor" }
 ktor-server-core = { module = "io.ktor:ktor-server-core-jvm", version.ref = "ktor" }
-ktor-server-websockets = { module = "io.ktor:ktor-server-websockets-jvm", version.ref = "ktor" }
 koin-ktor = { module = "io.insert-koin:koin-ktor", version.ref = "koin" }
 koin-logger-slf4j = { module = "io.insert-koin:koin-logger-slf4j", version.ref = "koin" }
 ktor-server-content-negotiation = { module = "io.ktor:ktor-server-content-negotiation-jvm", version.ref = "ktor" }
