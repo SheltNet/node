@@ -17,7 +17,7 @@ fun main() {
         configure = {
             connectors.add(
                 EngineConnectorBuilder().apply {
-//                    host = ""
+                    host = "0.0.0.0"
                     port = 8081
                 }
             )
@@ -28,13 +28,11 @@ fun main() {
 
 fun Application.module() {
     install(DefaultHeaders) {
-//        HtmlStyle.header("X-Powered-By", "node-agent-ktor")
         header("X-Powered-By", "node-agent-ktor")
     }
     install(CORS) { anyHost() } // adjust in prod if needed
     install(CallId) {
         header("X-Request-Id")
-//        HtmlStyle.header("X-Request-Id")
         generate { java.util.UUID.randomUUID().toString() }
         verify { it.length in 8..64 }
     }
