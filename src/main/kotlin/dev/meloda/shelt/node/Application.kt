@@ -3,6 +3,7 @@ package dev.meloda.shelt.node
 import dev.meloda.shelt.node.api.routes
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
+import io.ktor.server.auth.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
 import io.ktor.server.plugins.callid.*
@@ -43,6 +44,9 @@ fun Application.module() {
                 prettyPrint = true
             }
         )
+    }
+    install(Authentication) {
+        bearerHeader()
     }
 
     routes()

@@ -23,17 +23,6 @@ repositories {
 }
 
 dependencies {
-//    val ktorVersion = "3.2.3"
-//    implementation("io.ktor:ktor-server-core-jvm:$ktorVersion")
-//    implementation("io.ktor:ktor-server-netty-jvm:$ktorVersion")
-//    implementation("io.ktor:ktor-server-content-negotiation-jvm:$ktorVersion")
-//    implementation("io.ktor:ktor-serialization-kotlinx-json-jvm:$ktorVersion")
-//    implementation("io.ktor:ktor-server-call-id:$ktorVersion")
-//    implementation("io.ktor:ktor-server-default-headers:$ktorVersion")
-//    implementation("io.ktor:ktor-server-cors:$ktorVersion")
-//    implementation("ch.qos.logback:logback-classic:1.5.18")
-//    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
-
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.netty)
     implementation(libs.ktor.server.content.negotiation)
