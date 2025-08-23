@@ -58,15 +58,15 @@ fun Application.routes() {
                 )
             }
 
-            intercept(ApplicationCallPipeline.Plugins) {
-                val auth = call.request.headers[HttpHeaders.Authorization]
-                if (token.isNotBlank()) {
-                    if (auth != "Bearer $token") {
-                        call.respond(HttpStatusCode.Unauthorized, "Unauthorized")
-                        finish()
-                    }
-                }
-            }
+//            intercept(ApplicationCallPipeline.Plugins) {
+//                val auth = call.request.headers[HttpHeaders.Authorization]
+//                if (token.isNotBlank()) {
+//                    if (auth != "Bearer $token") {
+//                        call.respond(HttpStatusCode.Unauthorized, "Unauthorized")
+//                        finish()
+//                    }
+//                }
+//            }
 
             post("/v1/config") {
                 val body = call.receiveText()
