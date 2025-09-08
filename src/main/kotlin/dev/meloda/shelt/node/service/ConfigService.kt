@@ -10,6 +10,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.util.concurrent.TimeUnit
+import kotlin.time.DurationUnit
 
 @Serializable
 data class ApplyResult(val currentSha: String, val prevSha: String?)
@@ -45,6 +46,13 @@ data class StatsOut(
     val users: List<UserUsage>,
 )
 
+@Serializable
+data class UptimeResponse(
+    val system: Long,
+    val node: Long,
+    val xray: Long,
+)
+
 class ConfigService(
     private val nodeId: String,
     private val configPath: Path,
@@ -52,6 +60,8 @@ class ConfigService(
     private val xrayBin: String,
     private val xrayServer: String,
     private val xrayTimeout: Long,
+
+    private val uptimeService: UptimeService,
 ) {
     private val json: Json = Json { ignoreUnknownKeys = true }
 
@@ -155,13 +165,13 @@ class ConfigService(
     private fun restartXrayChild(): Boolean {
         try {
             Runtime.getRuntime().exec(arrayOf("pkill", "-f", "/usr/local/bin/xray")).waitFor()
-        } catch (e: Exception) {
-            e.printStackTrace()
+        } catch (_: Exception) {
         }
         val bin = System.getenv("XRAY_BIN") ?: "/usr/local/bin/xray"
         val cfg = System.getenv("XRAY_CONFIG_PATH") ?: "/data/xray/current.json"
         val pb = ProcessBuilder(bin, "-config", cfg).redirectErrorStream(true)
-        pb.start()
+        val xrayPid = pb.start().pid().toInt()
+        uptimeService.xrayPid = xrayPid
         return true
     }
 
@@ -175,6 +185,18 @@ class ConfigService(
         check(inboundTag.isNotEmpty()) { "inbound must not be empty" }
         val rawStats = checkNotNull(runStatsQuery()) { "xray query failed" }
         return reduceAllQueryStats(rawStats, inboundTag, nodeId)
+    }
+
+    fun uptime(): UptimeResponse {
+        val osUptime = uptimeService.osUptime()
+        val nodeUptime = uptimeService.ktorUptime()
+        val xrayUptime =uptimeService.xrayUptime()
+
+        return UptimeResponse(
+            system = osUptime.toLong(DurationUnit.MILLISECONDS),
+            node = nodeUptime.toLong(DurationUnit.MILLISECONDS),
+            xray = xrayUptime.toLong(DurationUnit.MILLISECONDS)
+        )
     }
 
     private fun runStatsQuery(): String? {

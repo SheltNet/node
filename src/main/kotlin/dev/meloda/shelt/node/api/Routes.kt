@@ -2,6 +2,8 @@ package dev.meloda.shelt.node.api
 
 import dev.meloda.shelt.node.RoutesMountConfig
 import dev.meloda.shelt.node.service.ConfigService
+import dev.meloda.shelt.node.service.OSType
+import dev.meloda.shelt.node.service.UptimeService
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
@@ -53,13 +55,16 @@ data class StatusResp(
 fun Application.configureRouting(
     config: RoutesMountConfig = RoutesMountConfig(),
 ) {
-    val service = ConfigService(
+    val uptimeService = UptimeService(osType = OSType.LINUX)
+
+    val configService = ConfigService(
         nodeId = nodeId,
         configPath = xrayConfigPath,
         keepVersions = keepVersions,
         xrayBin = xrayBin,
         xrayServer = xrayServer,
-        xrayTimeout = xrayTimeout
+        xrayTimeout = xrayTimeout,
+        uptimeService = uptimeService
     )
 
     routing {
@@ -70,7 +75,7 @@ fun Application.configureRouting(
 
                     authenticate {
                         get("status") {
-                            val status = service.status()
+                            val status = configService.status()
                             call.respond(
                                 StatusResp(
                                     nodeId = nodeId,
@@ -86,36 +91,41 @@ fun Application.configureRouting(
 
                         post("config") {
                             val body = call.receiveText()
-                            val res = service.applyCandidate(body)
+                            val res = configService.applyCandidate(body)
                             call.respond(ApplyResp(applied = true, sha = res.currentSha, prevSha = res.prevSha))
                         }
 
                         get("config") {
                             call.respondText(contentType = ContentType.Application.Json) {
-                                service.getCurrentConfig()
+                                configService.getCurrentConfig()
                             }
                         }
 
                         post("rollback") {
-                            val rb = service.rollback()
+                            val rb = configService.rollback()
                             call.respond(RollbackResp(ok = rb.ok, restoredSha = rb.restoredSha))
                         }
 
                         get("logs") {
                             val lines = call.request.queryParameters["lines"]?.toIntOrNull() ?: 200
-                            call.respondText(service.tailLogs(lines))
+                            call.respondText(configService.tailLogs(lines))
                         }
 
                         get("stats") {
                             val inboundTag = call.request.queryParameters["inbound"] ?: xrayDefaultInboundTag
-                            val stats = service.stats(inboundTag)
+                            val stats = configService.stats(inboundTag)
                             call.respond(stats)
+                        }
+
+                        get("uptime") {
+                            val uptime = configService.uptime()
+                            call.respond(uptime)
                         }
 
                         post("control") {
                             when (call.request.queryParameters["op"]) {
                                 "restart" -> {
-                                    service.restartXray()
+                                    configService.restartXray()
                                     call.respond(mapOf("ok" to true))
                                 }
 
