@@ -6,9 +6,7 @@ import io.ktor.server.application.*
 import io.ktor.server.auth.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
-import io.ktor.server.routing.get
-import io.ktor.server.routing.post
-import io.ktor.server.routing.routing
+import io.ktor.server.routing.*
 import kotlinx.serialization.Serializable
 import java.nio.file.Path
 
@@ -29,71 +27,68 @@ data class HealthResp(val ok: Boolean, val node_id: String)
 
 @Serializable
 data class StatusResp(
-    val node_id: String,
-    val xray_up: Boolean,
-    val current_sha: String?,
-    val applied_at: String?,
-    val prev_sha: String?,
-    val history_tail: List<String>,
+    val nodeId: String,
+    val xrayUp: Boolean,
+    val xrayVersion: String?,
+    val currentSha: String?,
+    val appliedAt: String?,
+    val prevSha: String?,
+    val historyTail: List<String>,
 )
 
 fun Application.routes() {
-    val svc = ConfigService(xrayConfigPath, keepVersions, xrayBin)
+
+    val service = ConfigService(
+        xrayConfigPath,
+        keepVersions,
+        xrayBin
+    )
 
     routing {
         get("/v1/health") { call.respond(HealthResp(ok = true, node_id = nodeId)) }
 
         authenticate {
             get("/v1/status") {
-                val st = svc.status()
+                val status = service.status()
                 call.respond(
                     StatusResp(
-                        node_id = nodeId,
-                        xray_up = st.xrayUp,
-                        current_sha = st.currentSha,
-                        applied_at = st.appliedAt,
-                        prev_sha = st.prevSha,
-                        history_tail = st.historyTail
+                        nodeId = nodeId,
+                        xrayUp = status.xrayUp,
+                        xrayVersion = status.xrayVersion,
+                        currentSha = status.currentSha,
+                        appliedAt = status.appliedAt,
+                        prevSha = status.prevSha,
+                        historyTail = status.historyTail
                     )
                 )
             }
 
-//            intercept(ApplicationCallPipeline.Plugins) {
-//                val auth = call.request.headers[HttpHeaders.Authorization]
-//                if (token.isNotBlank()) {
-//                    if (auth != "Bearer $token") {
-//                        call.respond(HttpStatusCode.Unauthorized, "Unauthorized")
-//                        finish()
-//                    }
-//                }
-//            }
-
             post("/v1/config") {
                 val body = call.receiveText()
-                val res = svc.applyCandidate(body)
+                val res = service.applyCandidate(body)
                 call.respond(ApplyResp(applied = true, sha = res.currentSha, prevSha = res.prevSha))
             }
 
             get("/v1/config") {
                 call.respondText(contentType = ContentType.Application.Json) {
-                    svc.getCurrentConfig()
+                    service.getCurrentConfig()
                 }
             }
 
             post("/v1/rollback") {
-                val rb = svc.rollback()
+                val rb = service.rollback()
                 call.respond(RollbackResp(ok = rb.ok, restoredSha = rb.restoredSha))
             }
 
             get("/v1/logs") {
                 val lines = call.request.queryParameters["lines"]?.toIntOrNull() ?: 200
-                call.respondText(svc.tailLogs(lines))
+                call.respondText(service.tailLogs(lines))
             }
 
             post("/v1/control") {
                 when (call.request.queryParameters["op"]) {
                     "restart" -> {
-                        svc.restartXray()
+                        service.restartXray()
                         call.respond(mapOf("ok" to true))
                     }
 

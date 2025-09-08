@@ -1,6 +1,6 @@
 package dev.meloda.shelt.node.service
 
-import dev.meloda.shelt.node.util.Hash
+import dev.meloda.shelt.node.extensions.sha256
 import kotlinx.serialization.Serializable
 import java.nio.file.Files
 import java.nio.file.Path
@@ -13,11 +13,14 @@ data class ApplyResult(val currentSha: String, val prevSha: String?)
 @Serializable
 data class RollbackResult(val ok: Boolean, val restoredSha: String?)
 
-class ConfigService(private val configPath: Path, private val keepVersions: Int, private val xrayBin: String) {
-
+class ConfigService(
+    private val configPath: Path,
+    private val keepVersions: Int,
+    private val xrayBin: String,
+) {
     private val runtimeDir = configPath.parent
     private val prevPath = runtimeDir.resolve("config.prev.json")
-    private val candPath = runtimeDir.resolve("config.candidate.json")
+    private val candidatePath = runtimeDir.resolve("config.candidate.json")
     private val historyDir = runtimeDir.resolve(".history")
     private val accessLog = Path.of("/var/log/xray/access.log")
     private val errorLog = Path.of("/var/log/xray/error.log")
@@ -28,6 +31,7 @@ class ConfigService(private val configPath: Path, private val keepVersions: Int,
 
     data class Status(
         val xrayUp: Boolean,
+        val xrayVersion: String?,
         val currentSha: String?,
         val prevSha: String?,
         val appliedAt: String?,
@@ -37,15 +41,25 @@ class ConfigService(private val configPath: Path, private val keepVersions: Int,
     fun status(): Status {
         val cur = readSafe(configPath)
         val prev = readSafe(prevPath)
-        val curSha = cur?.let { Hash.sha256(it) }
-        val prevSha = prev?.let { Hash.sha256(it) }
+        val curSha = cur?.sha256()
+        val prevSha = prev?.sha256()
         val appliedAt = Files.getLastModifiedTime(configPath).toInstant().toString()
         val xrayUp = testConfig(configPath)
+        val xrayVersion = runQuiet(xrayBin, "-version")
+            ?.let { Regex("""Xray\s+([\d.]+)""").find(it)?.groupValues?.get(1) }
+
         val tail = Files.list(historyDir)
             .filter { Files.isRegularFile(it) }
             .sorted(Comparator.reverseOrder())
             .limit(5).map { it.fileName.toString() }.toList()
-        return Status(xrayUp, curSha, prevSha, appliedAt, tail)
+        return Status(
+            xrayUp = xrayUp,
+            xrayVersion = xrayVersion,
+            currentSha = curSha,
+            prevSha = prevSha,
+            appliedAt = appliedAt,
+            historyTail = tail
+        )
     }
 
     fun getCurrentConfig(): String {
@@ -54,12 +68,12 @@ class ConfigService(private val configPath: Path, private val keepVersions: Int,
 
     fun applyCandidate(rawJson: String): ApplyResult {
         // 1) write candidate
-        Files.writeString(candPath, rawJson)
+        Files.writeString(candidatePath, rawJson)
         // 2) validate with xray -test
-        check(testConfig(candPath)) { "xray -test failed" }
+        check(testConfig(candidatePath)) { "xray -test failed" }
         // 3) compute shas
-        val candSha = Hash.sha256(rawJson)
-        val prevSha = readSafe(configPath)?.let { Hash.sha256(it) }
+        val candSha = rawJson.sha256()
+        val prevSha = readSafe(configPath)?.sha256()
         // 4) rotate current -> prev
         if (Files.exists(configPath)) Files.copy(
             configPath,
@@ -68,11 +82,11 @@ class ConfigService(private val configPath: Path, private val keepVersions: Int,
         )
         // 5) archive history
         val stamp = DateTimeFormatter.ISO_INSTANT.format(Instant.now())
-        Files.copy(candPath, historyDir.resolve("$stamp-$candSha.json"))
+        Files.copy(candidatePath, historyDir.resolve("$stamp-$candSha.json"))
         pruneHistory()
         // 6) promote candidate -> current
         Files.move(
-            candPath,
+            candidatePath,
             configPath,
             java.nio.file.StandardCopyOption.REPLACE_EXISTING,
             java.nio.file.StandardCopyOption.ATOMIC_MOVE
@@ -88,7 +102,7 @@ class ConfigService(private val configPath: Path, private val keepVersions: Int,
         check(testConfig(prevPath)) { "prev config invalid" }
         Files.move(prevPath, configPath, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
         restartXray()
-        return RollbackResult(true, Hash.sha256(prevJson))
+        return RollbackResult(true, prevJson.sha256())
     }
 
     fun restartXray() {
@@ -96,7 +110,10 @@ class ConfigService(private val configPath: Path, private val keepVersions: Int,
     }
 
     private fun restartXrayChild(): Boolean {
-        try { Runtime.getRuntime().exec(arrayOf("pkill","-f","/usr/local/bin/xray")).waitFor() } catch (_: Exception) {}
+        try {
+            Runtime.getRuntime().exec(arrayOf("pkill", "-f", "/usr/local/bin/xray")).waitFor()
+        } catch (_: Exception) {
+        }
         val bin = System.getenv("XRAY_BIN") ?: "/usr/local/bin/xray"
         val cfg = System.getenv("XRAY_CONFIG_PATH") ?: "/data/xray/current.json"
         val pb = ProcessBuilder(bin, "-config", cfg).redirectErrorStream(true)
@@ -139,10 +156,12 @@ class ConfigService(private val configPath: Path, private val keepVersions: Int,
         return text
     }
 
-    private fun runQuiet(vararg cmd: String) {
-        try {
+    private fun runQuiet(vararg cmd: String): String? {
+        return try {
             run(*cmd)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
         }
     }
 }
