@@ -1,5 +1,6 @@
 package dev.meloda.shelt.node.api
 
+import dev.meloda.shelt.node.RoutesMountConfig
 import dev.meloda.shelt.node.service.ConfigService
 import io.ktor.http.*
 import io.ktor.server.application.*
@@ -17,13 +18,23 @@ private val keepVersions: Int = (System.getenv("KEEP_VERSIONS") ?: "10").toInt()
 private val xrayBin: String = System.getenv("XRAY_BIN") ?: "/usr/local/bin/xray"
 
 @Serializable
-data class ApplyResp(val applied: Boolean, val sha: String, val prevSha: String? = null)
+data class ApplyResp(
+    val applied: Boolean,
+    val sha: String,
+    val prevSha: String? = null,
+)
 
 @Serializable
-data class RollbackResp(val ok: Boolean, val restoredSha: String?)
+data class RollbackResp(
+    val ok: Boolean,
+    val restoredSha: String?,
+)
 
 @Serializable
-data class HealthResp(val ok: Boolean, val node_id: String)
+data class HealthResponse(
+    val ok: Boolean,
+    val nodeId: String,
+)
 
 @Serializable
 data class StatusResp(
@@ -36,8 +47,9 @@ data class StatusResp(
     val historyTail: List<String>,
 )
 
-fun Application.routes() {
-
+fun Application.configureRouting(
+    config: RoutesMountConfig = RoutesMountConfig(),
+) {
     val service = ConfigService(
         xrayConfigPath,
         keepVersions,
@@ -45,54 +57,60 @@ fun Application.routes() {
     )
 
     routing {
-        get("/v1/health") { call.respond(HealthResp(ok = true, node_id = nodeId)) }
+        route(config.apiPrefix) {
+            config.versions.forEach { v ->
+                route("/$v") {
+                    get("health") { call.respond(HealthResponse(ok = true, nodeId = nodeId)) }
 
-        authenticate {
-            get("/v1/status") {
-                val status = service.status()
-                call.respond(
-                    StatusResp(
-                        nodeId = nodeId,
-                        xrayUp = status.xrayUp,
-                        xrayVersion = status.xrayVersion,
-                        currentSha = status.currentSha,
-                        appliedAt = status.appliedAt,
-                        prevSha = status.prevSha,
-                        historyTail = status.historyTail
-                    )
-                )
-            }
+                    authenticate {
+                        get("status") {
+                            val status = service.status()
+                            call.respond(
+                                StatusResp(
+                                    nodeId = nodeId,
+                                    xrayUp = status.xrayUp,
+                                    xrayVersion = status.xrayVersion,
+                                    currentSha = status.currentSha,
+                                    appliedAt = status.appliedAt,
+                                    prevSha = status.prevSha,
+                                    historyTail = status.historyTail
+                                )
+                            )
+                        }
 
-            post("/v1/config") {
-                val body = call.receiveText()
-                val res = service.applyCandidate(body)
-                call.respond(ApplyResp(applied = true, sha = res.currentSha, prevSha = res.prevSha))
-            }
+                        post("config") {
+                            val body = call.receiveText()
+                            val res = service.applyCandidate(body)
+                            call.respond(ApplyResp(applied = true, sha = res.currentSha, prevSha = res.prevSha))
+                        }
 
-            get("/v1/config") {
-                call.respondText(contentType = ContentType.Application.Json) {
-                    service.getCurrentConfig()
-                }
-            }
+                        get("config") {
+                            call.respondText(contentType = ContentType.Application.Json) {
+                                service.getCurrentConfig()
+                            }
+                        }
 
-            post("/v1/rollback") {
-                val rb = service.rollback()
-                call.respond(RollbackResp(ok = rb.ok, restoredSha = rb.restoredSha))
-            }
+                        post("rollback") {
+                            val rb = service.rollback()
+                            call.respond(RollbackResp(ok = rb.ok, restoredSha = rb.restoredSha))
+                        }
 
-            get("/v1/logs") {
-                val lines = call.request.queryParameters["lines"]?.toIntOrNull() ?: 200
-                call.respondText(service.tailLogs(lines))
-            }
+                        get("logs") {
+                            val lines = call.request.queryParameters["lines"]?.toIntOrNull() ?: 200
+                            call.respondText(service.tailLogs(lines))
+                        }
 
-            post("/v1/control") {
-                when (call.request.queryParameters["op"]) {
-                    "restart" -> {
-                        service.restartXray()
-                        call.respond(mapOf("ok" to true))
+                        post("control") {
+                            when (call.request.queryParameters["op"]) {
+                                "restart" -> {
+                                    service.restartXray()
+                                    call.respond(mapOf("ok" to true))
+                                }
+
+                                else -> call.respond(HttpStatusCode.BadRequest, "Unknown op")
+                            }
+                        }
                     }
-
-                    else -> call.respond(HttpStatusCode.BadRequest, "Unknown op")
                 }
             }
         }

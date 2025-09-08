@@ -4,6 +4,7 @@ import dev.meloda.shelt.node.extensions.sha256
 import kotlinx.serialization.Serializable
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 
@@ -51,7 +52,10 @@ class ConfigService(
         val tail = Files.list(historyDir)
             .filter { Files.isRegularFile(it) }
             .sorted(Comparator.reverseOrder())
-            .limit(5).map { it.fileName.toString() }.toList()
+            .limit(5)
+            .map { it.fileName.toString() }
+            .toList()
+
         return Status(
             xrayUp = xrayUp,
             xrayVersion = xrayVersion,
@@ -75,11 +79,13 @@ class ConfigService(
         val candSha = rawJson.sha256()
         val prevSha = readSafe(configPath)?.sha256()
         // 4) rotate current -> prev
-        if (Files.exists(configPath)) Files.copy(
-            configPath,
-            prevPath,
-            java.nio.file.StandardCopyOption.REPLACE_EXISTING
-        )
+        if (Files.exists(configPath)) {
+            Files.copy(
+                configPath,
+                prevPath,
+                StandardCopyOption.REPLACE_EXISTING
+            )
+        }
         // 5) archive history
         val stamp = DateTimeFormatter.ISO_INSTANT.format(Instant.now())
         Files.copy(candidatePath, historyDir.resolve("$stamp-$candSha.json"))
@@ -88,8 +94,8 @@ class ConfigService(
         Files.move(
             candidatePath,
             configPath,
-            java.nio.file.StandardCopyOption.REPLACE_EXISTING,
-            java.nio.file.StandardCopyOption.ATOMIC_MOVE
+            StandardCopyOption.REPLACE_EXISTING,
+            StandardCopyOption.ATOMIC_MOVE
         )
         // 7) restart xray (simple MVP)
         restartXray()
@@ -100,7 +106,7 @@ class ConfigService(
         if (!Files.exists(prevPath)) return RollbackResult(false, null)
         val prevJson = Files.readString(prevPath)
         check(testConfig(prevPath)) { "prev config invalid" }
-        Files.move(prevPath, configPath, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        Files.move(prevPath, configPath, StandardCopyOption.REPLACE_EXISTING)
         restartXray()
         return RollbackResult(true, prevJson.sha256())
     }
@@ -112,7 +118,8 @@ class ConfigService(
     private fun restartXrayChild(): Boolean {
         try {
             Runtime.getRuntime().exec(arrayOf("pkill", "-f", "/usr/local/bin/xray")).waitFor()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
         val bin = System.getenv("XRAY_BIN") ?: "/usr/local/bin/xray"
         val cfg = System.getenv("XRAY_CONFIG_PATH") ?: "/data/xray/current.json"
