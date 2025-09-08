@@ -16,6 +16,9 @@ private val nodeId: String = System.getenv("NODE_ID") ?: "node-unknown"
 private val xrayConfigPath: Path = Path.of(System.getenv("CONF_DIR")?.plus("/config.json") ?: "/data/xray/config.json")
 private val keepVersions: Int = (System.getenv("KEEP_VERSIONS") ?: "10").toInt()
 private val xrayBin: String = System.getenv("XRAY_BIN") ?: "/usr/local/bin/xray"
+private val xrayServer: String = System.getenv("XRAY_SYSTEM_SERVER") ?: "127.0.0.1:10085"
+private val xrayTimeout: Long = (System.getenv("XRAY_TIMEOUT") ?: "4000").toLong()
+private val xrayDefaultInboundTag: String = System.getenv("XRAY_DEFAULT_INBOUND_TAG") ?: "vless-reality"
 
 @Serializable
 data class ApplyResp(
@@ -51,9 +54,12 @@ fun Application.configureRouting(
     config: RoutesMountConfig = RoutesMountConfig(),
 ) {
     val service = ConfigService(
-        xrayConfigPath,
-        keepVersions,
-        xrayBin
+        nodeId = nodeId,
+        configPath = xrayConfigPath,
+        keepVersions = keepVersions,
+        xrayBin = xrayBin,
+        xrayServer = xrayServer,
+        xrayTimeout = xrayTimeout
     )
 
     routing {
@@ -98,6 +104,12 @@ fun Application.configureRouting(
                         get("logs") {
                             val lines = call.request.queryParameters["lines"]?.toIntOrNull() ?: 200
                             call.respondText(service.tailLogs(lines))
+                        }
+
+                        get("stats") {
+                            val inboundTag = call.request.queryParameters["inbound"] ?: xrayDefaultInboundTag
+                            val stats = service.stats(inboundTag)
+                            call.respond(stats)
                         }
 
                         post("control") {

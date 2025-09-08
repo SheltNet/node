@@ -1,12 +1,15 @@
 package dev.meloda.shelt.node.service
 
 import dev.meloda.shelt.node.extensions.sha256
+import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.io.BufferedReader
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import java.time.Instant
-import java.time.format.DateTimeFormatter
+import java.util.concurrent.TimeUnit
 
 @Serializable
 data class ApplyResult(val currentSha: String, val prevSha: String?)
@@ -14,11 +17,44 @@ data class ApplyResult(val currentSha: String, val prevSha: String?)
 @Serializable
 data class RollbackResult(val ok: Boolean, val restoredSha: String?)
 
+@Serializable
+private data class StatIn(val name: String, val value: Long? = null)
+
+@Serializable
+private data class StatsQueryResponse(val stat: List<StatIn> = emptyList())
+
+@Serializable
+data class UserUsage(
+    val id: String,
+    val uplink: Long,
+    val downlink: Long,
+)
+
+@Serializable
+data class InboundUsage(
+    val tag: String,
+    val uplink: Long,
+    val downlink: Long,
+)
+
+@Serializable
+data class StatsOut(
+    val nodeId: String,
+    val ts: String,
+    val inbound: InboundUsage,
+    val users: List<UserUsage>,
+)
+
 class ConfigService(
+    private val nodeId: String,
     private val configPath: Path,
     private val keepVersions: Int,
     private val xrayBin: String,
+    private val xrayServer: String,
+    private val xrayTimeout: Long,
 ) {
+    private val json: Json = Json { ignoreUnknownKeys = true }
+
     private val runtimeDir = configPath.parent
     private val prevPath = runtimeDir.resolve("config.prev.json")
     private val candidatePath = runtimeDir.resolve("config.candidate.json")
@@ -87,7 +123,8 @@ class ConfigService(
             )
         }
         // 5) archive history
-        val stamp = DateTimeFormatter.ISO_INSTANT.format(Instant.now())
+//        val stamp = DateTimeFormatter.ISO_INSTANT.format(Instant.now())
+        val stamp = Clock.System.now().toString()
         Files.copy(candidatePath, historyDir.resolve("$stamp-$candSha.json"))
         pruneHistory()
         // 6) promote candidate -> current
@@ -132,6 +169,68 @@ class ConfigService(
         val acc = if (Files.exists(accessLog)) run("/usr/bin/env", "sh", "-lc", "tail -n $lines $accessLog") else ""
         val err = if (Files.exists(errorLog)) run("/usr/bin/env", "sh", "-lc", "tail -n $lines $errorLog") else ""
         return "==== access.log ====\n$acc\n\n==== error.log ====\n$err"
+    }
+
+    fun stats(inboundTag: String): StatsOut {
+        check(inboundTag.isNotEmpty()) { "inbound must not be empty" }
+        val rawStats = checkNotNull(runStatsQuery()) { "xray query failed" }
+        return reduceAllQueryStats(rawStats, inboundTag, nodeId)
+    }
+
+    private fun runStatsQuery(): String? {
+        val cmd = listOf(xrayBin, "api", "statsquery", "--server=${xrayServer}")
+        val p = ProcessBuilder(cmd).redirectErrorStream(true).start()
+        p.waitFor(xrayTimeout, TimeUnit.MILLISECONDS)
+        if (p.isAlive) {
+            p.destroyForcibly()
+            return null
+        }
+        if (p.exitValue() != 0) return null
+        return p.inputStream.bufferedReader().use(BufferedReader::readText)
+    }
+
+    private fun reduceAllQueryStats(jsonStr: String, inboundTag: String, nodeId: String): StatsOut {
+        val parsed = json.decodeFromString<StatsQueryResponse>(jsonStr)
+
+        var inUp = 0L
+        var inDown = 0L
+        val usersMap = linkedMapOf<String, Pair<Long, Long>>() // id -> (up,down)
+
+        for (s in parsed.stat) {
+            val value = s.value ?: 0L
+            val parts = s.name.split(">>>")
+            if (parts.size < 4) continue
+            when (parts[0]) {
+                "user" -> {
+                    if (parts[2] == "traffic") {
+                        val id = parts[1]
+                        val dir = parts[3]
+                        val prev = usersMap[id] ?: (0L to 0L)
+                        usersMap[id] = if (dir == "uplink") (value to prev.second) else (prev.first to value)
+                    }
+                }
+
+                "inbound" -> {
+                    if (parts[1] == inboundTag && parts[2] == "traffic") {
+                        if (parts[3] == "uplink") inUp = value
+                        if (parts[3] == "downlink") inDown = value
+                    }
+                }
+            }
+        }
+
+        val users = usersMap.map { (id, p) -> UserUsage(id, p.first, p.second) }
+
+        return StatsOut(
+            nodeId = nodeId,
+            ts = Instant.fromEpochMilliseconds(Clock.System.now().toEpochMilliseconds()).toString(),
+            inbound = InboundUsage(
+                tag = inboundTag,
+                uplink = inUp,
+                downlink = inDown
+            ),
+            users = users
+        )
     }
 
     private fun pruneHistory() {
