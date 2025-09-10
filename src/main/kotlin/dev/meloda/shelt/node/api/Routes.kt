@@ -10,6 +10,7 @@ import io.ktor.server.auth.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import io.ktor.util.logging.Logger
 import kotlinx.serialization.Serializable
 import java.nio.file.Path
 
@@ -55,7 +56,10 @@ data class StatusResp(
 fun Application.configureRouting(
     config: RoutesMountConfig = RoutesMountConfig(),
 ) {
-    val uptimeService = UptimeService(osType = OSType.LINUX)
+    val uptimeService = UptimeService(
+        osType = OSType.LINUX,
+        logger = log
+    )
 
     val configService = ConfigService(
         nodeId = nodeId,

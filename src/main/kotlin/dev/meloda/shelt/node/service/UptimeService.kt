@@ -1,5 +1,6 @@
 package dev.meloda.shelt.node.service
 
+import io.ktor.util.logging.*
 import java.lang.management.ManagementFactory
 import java.nio.file.Files
 import java.nio.file.Path
@@ -11,7 +12,10 @@ enum class OSType {
     LINUX
 }
 
-class UptimeService(private val osType: OSType) {
+class UptimeService(
+    private val osType: OSType,
+    private val logger: Logger,
+) {
 
     var xrayPid: Int? = null
 
@@ -26,10 +30,10 @@ class UptimeService(private val osType: OSType) {
     }
 
     fun xrayUptime(): Duration {
-        if (xrayPid == null) println("xrayPid is null. Searching by process")
+        if (xrayPid == null) logger.debug("xrayPid is null. Searching by process")
         val processPid = if (xrayPid == null) {
             val pid = getPidByName("xray")
-            if (pid == null) println("processPid is null. Make sure that xray is working properly")
+            if (pid == null) logger.error("processPid is null. Make sure that xray is working properly")
             pid
         } else null
 
