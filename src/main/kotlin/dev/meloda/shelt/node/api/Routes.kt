@@ -10,7 +10,6 @@ import io.ktor.server.auth.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
-import io.ktor.util.logging.Logger
 import kotlinx.serialization.Serializable
 import java.nio.file.Path
 
@@ -95,8 +94,14 @@ fun Application.configureRouting(
 
                         post("config") {
                             val body = call.receiveText()
-                            val res = configService.applyCandidate(body)
-                            call.respond(ApplyResp(applied = true, sha = res.currentSha, prevSha = res.prevSha))
+                            val applyResult = configService.applyCandidate(body)
+                            call.respond(
+                                ApplyResp(
+                                    applied = applyResult.applied,
+                                    sha = applyResult.currentSha,
+                                    prevSha = applyResult.prevSha
+                                )
+                            )
                         }
 
                         get("config") {

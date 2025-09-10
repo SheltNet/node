@@ -12,8 +12,11 @@ import java.nio.file.StandardCopyOption
 import java.util.concurrent.TimeUnit
 import kotlin.time.DurationUnit
 
-@Serializable
-data class ApplyResult(val currentSha: String, val prevSha: String?)
+data class ApplyResult(
+    val applied: Boolean,
+    val currentSha: String,
+    val prevSha: String?,
+)
 
 @Serializable
 data class RollbackResult(val ok: Boolean, val restoredSha: String?)
@@ -124,6 +127,15 @@ class ConfigService(
         // 3) compute shas
         val candSha = rawJson.sha256()
         val prevSha = readSafe(configPath)?.sha256()
+
+        if (candSha == prevSha) {
+            return ApplyResult(
+                applied = false,
+                currentSha = candSha,
+                prevSha = prevSha
+            )
+        }
+
         // 4) rotate current -> prev
         if (Files.exists(configPath)) {
             Files.copy(
@@ -146,7 +158,11 @@ class ConfigService(
         )
         // 7) restart xray (simple MVP)
         restartXray()
-        return ApplyResult(candSha, prevSha)
+        return ApplyResult(
+            applied = true,
+            currentSha = candSha,
+            prevSha = prevSha
+        )
     }
 
     fun rollback(): RollbackResult {
@@ -190,7 +206,7 @@ class ConfigService(
     fun uptime(): UptimeResponse {
         val osUptime = uptimeService.osUptime()
         val nodeUptime = uptimeService.ktorUptime()
-        val xrayUptime =uptimeService.xrayUptime()
+        val xrayUptime = uptimeService.xrayUptime()
 
         return UptimeResponse(
             system = osUptime.toLong(DurationUnit.MILLISECONDS),
