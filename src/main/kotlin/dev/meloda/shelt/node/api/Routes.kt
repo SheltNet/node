@@ -122,7 +122,8 @@ fun Application.configureRouting(
 
                         get("stats") {
                             val inboundTag = call.request.queryParameters["inbound"] ?: xrayDefaultInboundTag
-                            val stats = configService.stats(inboundTag)
+                            val withReset: Boolean = call.request.queryParameters["withReset"]?.toBoolean() ?: false
+                            val stats = configService.stats(inboundTag, withReset)
                             call.respond(stats)
                         }
 

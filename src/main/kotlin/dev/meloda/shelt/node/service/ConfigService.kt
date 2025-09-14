@@ -197,9 +197,9 @@ class ConfigService(
         return "==== access.log ====\n$acc\n\n==== error.log ====\n$err"
     }
 
-    fun stats(inboundTag: String): StatsOut {
+    fun stats(inboundTag: String, withReset: Boolean): StatsOut {
         check(inboundTag.isNotEmpty()) { "inbound must not be empty" }
-        val rawStats = checkNotNull(runStatsQuery()) { "xray query failed" }
+        val rawStats = checkNotNull(runStatsQuery(withReset)) { "xray query failed" }
         return reduceAllQueryStats(rawStats, inboundTag, nodeId)
     }
 
@@ -215,8 +215,10 @@ class ConfigService(
         )
     }
 
-    private fun runStatsQuery(): String? {
-        val cmd = listOf(xrayBin, "api", "statsquery", "--server=${xrayServer}")
+    private fun runStatsQuery(withReset: Boolean): String? {
+        val cmd = listOf(xrayBin, "api", "statsquery", "--server=${xrayServer}").also {
+            if (withReset) it.plus("-reset")
+        }
         val p = ProcessBuilder(cmd).redirectErrorStream(true).start()
         p.waitFor(xrayTimeout, TimeUnit.MILLISECONDS)
         if (p.isAlive) {
