@@ -216,9 +216,14 @@ class ConfigService(
     }
 
     private fun runStatsQuery(withReset: Boolean): String? {
-        val cmd = listOf(xrayBin, "api", "statsquery", "--server=${xrayServer}").also {
-            if (withReset) it.plus("-reset")
-        }
+        val cmd = listOf(
+            xrayBin,
+            "api",
+            "statsquery",
+            "--server=${xrayServer}",
+            if (withReset) "-reset" else ""
+        ).filter { it.trim().isNotBlank() }
+
         val p = ProcessBuilder(cmd).redirectErrorStream(true).start()
         p.waitFor(xrayTimeout, TimeUnit.MILLISECONDS)
         if (p.isAlive) {
