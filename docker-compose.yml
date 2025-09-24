@@ -20,7 +20,8 @@ services:
       - NET_BIND_SERVICE
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/api/v1/health | grep -q '\"ok\":true'"]
-      interval: 15s
+      test: [ "CMD-SHELL", "curl -fsS 127.0.0.1:8081/api/v1/health | grep -Eq '\"ok\"[[:space:]]*:[[:space:]]*true' || exit 1" ]
+      interval: 30s
       timeout: 3s
-      retries: 10
+      retries: 3
+      start_period: 10s
