@@ -8,6 +8,7 @@ set -x
 : "${HTTP_PORT:=8081}"
 : "${NODE_AGENT_TOKEN:?NODE_AGENT_TOKEN is required}"
 : "${NODE_ID:=node-unknown}"
+: "${LISTEN_HOST:=0.0.0.0}"
 
 mkdir -p "$CONF_DIR/config.d"
 

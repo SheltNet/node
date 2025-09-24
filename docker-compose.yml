@@ -10,6 +10,7 @@ services:
       CONF_DIR: "/data/xray"
       XRAY_BIN: "/usr/local/bin/xray"
       HTTP_PORT: "8081"
+      LISTEN_HOST: "0.0.0.0"
     ports:
       - "8081:8081"
       - "443:443"

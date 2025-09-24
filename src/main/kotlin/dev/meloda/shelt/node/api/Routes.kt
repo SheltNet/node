@@ -13,6 +13,8 @@ import io.ktor.server.routing.*
 import kotlinx.serialization.Serializable
 import java.nio.file.Path
 
+val httpPort: Int = System.getenv("HTTP_PORT")?.toIntOrNull() ?: 8081
+val listenHost: String = System.getenv("LISTEN_HOST") ?: "0.0.0.0"
 val token: String = System.getenv("NODE_AGENT_TOKEN") ?: "dev-token"
 private val nodeId: String = System.getenv("NODE_ID") ?: "node-unknown"
 private val xrayConfigPath: Path = Path.of(System.getenv("CONF_DIR")?.plus("/config.json") ?: "/data/xray/config.json")

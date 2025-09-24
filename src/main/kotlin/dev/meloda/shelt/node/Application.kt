@@ -1,6 +1,8 @@
 package dev.meloda.shelt.node
 
 import dev.meloda.shelt.node.api.configureRouting
+import dev.meloda.shelt.node.api.httpPort
+import dev.meloda.shelt.node.api.listenHost
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
@@ -18,8 +20,8 @@ fun main() {
         configure = {
             connectors.add(
                 EngineConnectorBuilder().apply {
-                    host = "0.0.0.0"
-                    port = 8081
+                    host = listenHost
+                    port = httpPort
                 }
             )
         },
