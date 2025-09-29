@@ -6,6 +6,7 @@ import kotlinx.datetime.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.BufferedReader
+import java.net.Socket
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -94,7 +95,7 @@ class ConfigService(
         val curSha = cur?.sha256()
         val prevSha = prev?.sha256()
         val appliedAt = Files.getLastModifiedTime(configPath).toInstant().toString()
-        val xrayUp = testConfig(configPath)
+        val xrayUp = isXrayAlive()
         val xrayVersion = runQuiet(xrayBin, "-version")
             ?.let { Regex("""Xray\s+([\d.]+)""").find(it)?.groupValues?.get(1) }
 
@@ -291,6 +292,14 @@ class ConfigService(
             false
         }
     }
+
+    private fun isXrayAlive(): Boolean =
+        try {
+            Socket("127.0.0.1", 443).use { true }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
 
     private fun readSafe(p: Path): String? = try {
         Files.readString(p)
