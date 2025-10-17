@@ -1,5 +1,6 @@
 package dev.meloda.shelt.node.service
 
+import dev.meloda.shelt.node.model.OSType
 import org.koin.logger.SLF4JLogger
 import java.lang.management.ManagementFactory
 import java.nio.file.Files
@@ -8,15 +9,10 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-enum class OSType {
-    LINUX
-}
-
 class UptimeService(
     private val osType: OSType,
     private val logger: SLF4JLogger,
 ) {
-
     var xrayPid: Int? = null
 
     fun ktorUptime(): Duration {
@@ -32,7 +28,7 @@ class UptimeService(
     fun xrayUptime(): Duration {
         if (xrayPid == null) logger.debug("xrayPid is null. Searching by process")
         val processPid = if (xrayPid == null) {
-            val pid = getPidByName("xray")
+            val pid = getPidByName()
             if (pid == null) logger.error("processPid is null. Make sure that xray is working properly")
             pid
         } else null
@@ -62,8 +58,8 @@ class UptimeService(
         return line.split("\\s+".toRegex())[1].toLong()
     }
 
-    private fun getPidByName(processName: String = "xray"): Int? {
-        val proc = ProcessBuilder("pidof", processName).start()
+    private fun getPidByName(): Int? {
+        val proc = ProcessBuilder("pidof", "xray").start()
         val pid = proc.inputStream.bufferedReader().readText().trim()
         return pid.takeIf { it.isNotEmpty() }?.split(" ")?.first()?.toInt()
     }

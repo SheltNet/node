@@ -2,10 +2,7 @@ package dev.meloda.shelt.node.controller
 
 import dev.meloda.shelt.node.base.Controller
 import dev.meloda.shelt.node.config.Environment
-import dev.meloda.shelt.node.model.ConfigApplyResponse
-import dev.meloda.shelt.node.model.ConfigRollbackResponse
-import dev.meloda.shelt.node.model.HealthResponse
-import dev.meloda.shelt.node.model.StatusResponse
+import dev.meloda.shelt.node.model.*
 import dev.meloda.shelt.node.service.ConfigService
 import io.ktor.http.*
 import io.ktor.server.auth.*
@@ -21,7 +18,12 @@ class MainController(private val configService: ConfigService) : Controller {
         installValidation()
 
         get("health") {
-            call.respond(HealthResponse(ok = true, nodeId = Environment.nodeId))
+            call.respond(
+                HealthResponse(
+                    ok = true,
+                    nodeId = Environment.nodeId
+                )
+            )
         }
 
         authenticate {
@@ -62,7 +64,7 @@ class MainController(private val configService: ConfigService) : Controller {
                 post("dry") {
                     val body = call.receiveText()
                     val dryRunResult = configService.dryRun(body)
-                    call.respond(dryRunResult)
+                    call.respond(mapOf("ok" to dryRunResult))
                 }
 
                 get {
@@ -73,8 +75,13 @@ class MainController(private val configService: ConfigService) : Controller {
             }
 
             post("rollback") {
-                val rb = configService.rollback()
-                call.respond(ConfigRollbackResponse(ok = rb.ok, restoredSha = rb.restoredSha))
+                val rollbackResult = configService.rollback()
+                call.respond(
+                    ConfigRollbackResponse(
+                        ok = rollbackResult.ok,
+                        restoredSha = rollbackResult.restoredSha
+                    )
+                )
             }
 
             get("logs") {
@@ -96,24 +103,13 @@ class MainController(private val configService: ConfigService) : Controller {
             }
 
             post("control") {
-                when (val op = call.request.queryParameters["op"]) {
-                    "restart" -> {
-                        configService.restartXray()
-                        call.respond(mapOf("ok" to true))
-                    }
-
-                    "stop" -> {
-                        configService.stopXray()
-                        call.respond(mapOf("ok" to true))
-                    }
-
-                    "start" -> {
-                        configService.startXray()
-                        call.respond(mapOf("ok" to true))
-                    }
-
-                    else -> call.respond(HttpStatusCode.BadRequest, "Unknown op: $op")
+                when (val operation = call.request.queryParameters["op"]?.let(ControlOperation::valueOf)) {
+                    ControlOperation.START -> configService.startXray()
+                    ControlOperation.STOP -> configService.stopXray()
+                    ControlOperation.RESTART -> configService.restartXray()
+                    else -> call.respond(HttpStatusCode.BadRequest, "Unknown operation: $operation")
                 }
+                call.respond(mapOf("ok" to true))
             }
         }
     }

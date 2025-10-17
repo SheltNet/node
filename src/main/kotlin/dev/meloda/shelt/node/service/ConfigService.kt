@@ -25,7 +25,7 @@ class ConfigService(
     private val xrayServer: String = Environment.xraySystemServer
     private val xrayTimeout: Long = Environment.xrayTimeout
     private val runtimeDir = xrayConfigPath.parent
-    private val prevPath = runtimeDir.resolve("config.prev.json")
+    private val previousPath = runtimeDir.resolve("config.prev.json")
     private val candidatePath = runtimeDir.resolve("config.candidate.json")
     private val dryRunPath = runtimeDir.resolve("config.dryrun.json")
     private val historyDir = runtimeDir.resolve(".history")
@@ -36,20 +36,11 @@ class ConfigService(
         Files.createDirectories(historyDir)
     }
 
-    data class Status(
-        val xrayUp: Boolean,
-        val xrayVersion: String?,
-        val currentSha: String?,
-        val prevSha: String?,
-        val appliedAt: String?,
-        val historyTail: List<String>,
-    )
-
-    fun status(): Status {
-        val cur = readSafe(xrayConfigPath)
-        val prev = readSafe(prevPath)
-        val curSha = cur?.sha256()
-        val prevSha = prev?.sha256()
+    fun status(): StatusResponse {
+        val currentConfig = readSafe(xrayConfigPath)
+        val previousConfig = readSafe(previousPath)
+        val currentSha = currentConfig?.sha256()
+        val previousSha = previousConfig?.sha256()
         val appliedAt = Files.getLastModifiedTime(xrayConfigPath).toInstant().toString()
         val xrayUp = isXrayAlive()
         val xrayVersion = runQuiet(xrayBin, "-version")
@@ -62,11 +53,12 @@ class ConfigService(
             .map { it.fileName.toString() }
             .toList()
 
-        return Status(
+        return StatusResponse(
+            nodeId = nodeId,
             xrayUp = xrayUp,
             xrayVersion = xrayVersion,
-            currentSha = curSha,
-            prevSha = prevSha,
+            currentSha = currentSha,
+            prevSha = previousSha,
             appliedAt = appliedAt,
             historyTail = tail
         )
@@ -91,11 +83,11 @@ class ConfigService(
             )
         }
 
-        val candSha = rawJson.sha256()
-        if (candSha == prevSha) {
+        val candidateSha = rawJson.sha256()
+        if (candidateSha == prevSha) {
             return ApplyResult(
                 applied = false,
-                currentSha = candSha,
+                currentSha = candidateSha,
                 prevSha = prevSha
             )
         }
@@ -106,13 +98,13 @@ class ConfigService(
         if (Files.exists(xrayConfigPath)) {
             Files.copy(
                 xrayConfigPath,
-                prevPath,
+                previousPath,
                 StandardCopyOption.REPLACE_EXISTING
             )
         }
 
         val stamp = Clock.System.now().toString()
-        Files.copy(candidatePath, historyDir.resolve("$stamp-$candSha.json"))
+        Files.copy(candidatePath, historyDir.resolve("$stamp-$candidateSha.json"))
         pruneHistory()
         Files.move(
             candidatePath,
@@ -123,18 +115,22 @@ class ConfigService(
         restartXray()
         return ApplyResult(
             applied = true,
-            currentSha = candSha,
+            currentSha = candidateSha,
             prevSha = prevSha
         )
     }
 
     fun rollback(): RollbackResult {
-        if (!Files.exists(prevPath)) return RollbackResult(false, null)
-        val prevJson = Files.readString(prevPath)
-        check(testConfig(prevPath)) { "prev config invalid" }
-        Files.move(prevPath, xrayConfigPath, StandardCopyOption.REPLACE_EXISTING)
+        if (!Files.exists(previousPath)) return RollbackResult(false, null)
+
+        val previousJson = Files.readString(previousPath)
+
+        check(testConfig(previousPath)) { "prev config invalid" }
+
+        Files.move(previousPath, xrayConfigPath, StandardCopyOption.REPLACE_EXISTING)
+
         restartXray()
-        return RollbackResult(true, prevJson.sha256())
+        return RollbackResult(true, previousJson.sha256())
     }
 
     fun startXray() {
@@ -155,12 +151,12 @@ class ConfigService(
     }
 
     fun tailLogs(lines: Int): String {
-        val acc = if (Files.exists(accessLog)) run("/usr/bin/env", "sh", "-lc", "tail -n $lines $accessLog") else ""
-        val err = if (Files.exists(errorLog)) run("/usr/bin/env", "sh", "-lc", "tail -n $lines $errorLog") else ""
-        return "==== access.log ====\n$acc\n\n==== error.log ====\n$err"
+        val access = if (Files.exists(accessLog)) run("/usr/bin/env", "sh", "-lc", "tail -n $lines $accessLog") else ""
+        val error = if (Files.exists(errorLog)) run("/usr/bin/env", "sh", "-lc", "tail -n $lines $errorLog") else ""
+        return "==== access.log ====\n$access\n\n==== error.log ====\n$error"
     }
 
-    fun stats(inboundTag: String, withReset: Boolean): StatsOut {
+    fun stats(inboundTag: String, withReset: Boolean): StatsResponse {
         check(inboundTag.isNotEmpty()) { "inbound must not be empty" }
         val rawStats = checkNotNull(runStatsQuery(withReset)) { "xray query failed" }
         return reduceAllQueryStats(rawStats, inboundTag, nodeId)
@@ -197,7 +193,7 @@ class ConfigService(
         return p.inputStream.bufferedReader().use(BufferedReader::readText)
     }
 
-    private fun reduceAllQueryStats(jsonStr: String, inboundTag: String, nodeId: String): StatsOut {
+    private fun reduceAllQueryStats(jsonStr: String, inboundTag: String, nodeId: String): StatsResponse {
         val parsed = json.decodeFromString<StatsQueryResponse>(jsonStr)
 
         var inUp = 0L
@@ -229,7 +225,7 @@ class ConfigService(
 
         val users = usersMap.map { (id, p) -> UserUsage(id, p.first, p.second) }
 
-        return StatsOut(
+        return StatsResponse(
             nodeId = nodeId,
             ts = Instant.fromEpochMilliseconds(Clock.System.now().toEpochMilliseconds()).toString(),
             inbound = InboundUsage(
@@ -242,8 +238,12 @@ class ConfigService(
     }
 
     private fun pruneHistory() {
-        val files = Files.list(historyDir).filter { Files.isRegularFile(it) }.sorted(Comparator.reverseOrder()).toList()
-        files.drop(keepVersions).forEach { Files.deleteIfExists(it) }
+        val files = Files.list(historyDir)
+            .filter(Files::isRegularFile)
+            .sorted(Comparator.reverseOrder())
+            .toList()
+
+        files.drop(keepVersions).forEach(Files::deleteIfExists)
     }
 
     private fun testConfig(path: Path): Boolean {
