@@ -1,0 +1,29 @@
+# Gradle build output directory
+build/
+
+# Gradle wrapper files
+!gradle-wrapper.jar
+.gradle/
+
+# IDE directories and files
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+
+# OS and system files
+.DS_Store
+Thumbs.db
+
+# Logs and other temporary files
+*.log
+tmp/
+
+# Git metadata
+.git/
+.gitignore
+
+# Compiled bytecode and class files
+**/bin/
+**/classes/
