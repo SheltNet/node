@@ -15,6 +15,7 @@ import io.ktor.server.routing.*
 
 class MainController(private val configService: ConfigService) : Controller {
     override val basePath: String = "/"
+    override val requiresAuth: Boolean = false
 
     override fun Route.applyRoutes() {
         installValidation()
