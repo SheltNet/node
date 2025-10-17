@@ -1,4 +1,4 @@
-package dev.meloda.shelt.node
+package dev.meloda.shelt.node.model
 
 data class RoutesMountConfig(
     val apiPrefix: String = "/api",

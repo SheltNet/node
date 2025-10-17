@@ -1,13 +1,13 @@
 package dev.meloda.shelt.node
 
-import dev.meloda.shelt.node.api.token
+import dev.meloda.shelt.node.config.Environment
 import io.ktor.server.auth.*
 
 class ApiKeyAuthenticationProvider internal constructor(config: Config = Config()) : AuthenticationProvider(config) {
 
     override suspend fun onAuthenticate(context: AuthenticationContext) {
         val headers = context.call.request.headers
-        if (!headers.contains(HEADER_TAG) || headers[HEADER_TAG] != "Bearer $token") {
+        if (!headers.contains(HEADER_TAG) || headers[HEADER_TAG] != "Bearer ${Environment.nodeAgentToken}") {
             throw IllegalArgumentException("Wrong token. F off")
         }
     }

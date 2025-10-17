@@ -1,9 +1,16 @@
 package dev.meloda.shelt.node.service
 
+import dev.meloda.shelt.node.config.Environment
 import dev.meloda.shelt.node.extensions.sha256
+import dev.meloda.shelt.node.model.ApplyResult
+import dev.meloda.shelt.node.model.InboundUsage
+import dev.meloda.shelt.node.model.RollbackResult
+import dev.meloda.shelt.node.model.StatsOut
+import dev.meloda.shelt.node.model.StatsQueryResponse
+import dev.meloda.shelt.node.model.UptimeResponse
+import dev.meloda.shelt.node.model.UserUsage
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.BufferedReader
 import java.net.Socket
@@ -13,62 +20,16 @@ import java.nio.file.StandardCopyOption
 import java.util.concurrent.TimeUnit
 import kotlin.time.DurationUnit
 
-data class ApplyResult(
-    val applied: Boolean,
-    val currentSha: String,
-    val prevSha: String?,
-)
-
-@Serializable
-data class RollbackResult(val ok: Boolean, val restoredSha: String?)
-
-@Serializable
-private data class StatIn(val name: String, val value: Long? = null)
-
-@Serializable
-private data class StatsQueryResponse(val stat: List<StatIn> = emptyList())
-
-@Serializable
-data class UserUsage(
-    val id: String,
-    val uplink: Long,
-    val downlink: Long,
-)
-
-@Serializable
-data class InboundUsage(
-    val tag: String,
-    val uplink: Long,
-    val downlink: Long,
-)
-
-@Serializable
-data class StatsOut(
-    val nodeId: String,
-    val ts: String,
-    val inbound: InboundUsage,
-    val users: List<UserUsage>,
-)
-
-@Serializable
-data class UptimeResponse(
-    val system: Long,
-    val node: Long,
-    val xray: Long,
-)
-
 class ConfigService(
-    private val nodeId: String,
-    private val configPath: Path,
-    private val keepVersions: Int,
-    private val xrayBin: String,
-    private val xrayServer: String,
-    private val xrayTimeout: Long,
-
     private val uptimeService: UptimeService,
+    private val json: Json,
 ) {
-    private val json: Json = Json { ignoreUnknownKeys = true }
-
+    private val nodeId: String = Environment.nodeId
+    private val configPath: Path = Environment.xrayConfigPath
+    private val keepVersions: Int = Environment.keepVersions
+    private val xrayBin: String = Environment.xrayBin
+    private val xrayServer: String = Environment.xraySystemServer
+    private val xrayTimeout: Long = Environment.xrayTimeout
     private val runtimeDir = configPath.parent
     private val prevPath = runtimeDir.resolve("config.prev.json")
     private val candidatePath = runtimeDir.resolve("config.candidate.json")

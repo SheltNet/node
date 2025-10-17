@@ -1,6 +1,6 @@
 package dev.meloda.shelt.node.service
 
-import io.ktor.util.logging.*
+import org.koin.logger.SLF4JLogger
 import java.lang.management.ManagementFactory
 import java.nio.file.Files
 import java.nio.file.Path
@@ -14,7 +14,7 @@ enum class OSType {
 
 class UptimeService(
     private val osType: OSType,
-    private val logger: Logger,
+    private val logger: SLF4JLogger,
 ) {
 
     var xrayPid: Int? = null
