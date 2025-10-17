@@ -2,13 +2,7 @@ package dev.meloda.shelt.node.service
 
 import dev.meloda.shelt.node.config.Environment
 import dev.meloda.shelt.node.extensions.sha256
-import dev.meloda.shelt.node.model.ApplyResult
-import dev.meloda.shelt.node.model.InboundUsage
-import dev.meloda.shelt.node.model.RollbackResult
-import dev.meloda.shelt.node.model.StatsOut
-import dev.meloda.shelt.node.model.StatsQueryResponse
-import dev.meloda.shelt.node.model.UptimeResponse
-import dev.meloda.shelt.node.model.UserUsage
+import dev.meloda.shelt.node.model.*
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
 import kotlinx.serialization.json.Json
@@ -25,14 +19,15 @@ class ConfigService(
     private val json: Json,
 ) {
     private val nodeId: String = Environment.nodeId
-    private val configPath: Path = Environment.xrayConfigPath
+    private val xrayConfigPath: Path = Environment.xrayConfigPath
     private val keepVersions: Int = Environment.keepVersions
     private val xrayBin: String = Environment.xrayBin
     private val xrayServer: String = Environment.xraySystemServer
     private val xrayTimeout: Long = Environment.xrayTimeout
-    private val runtimeDir = configPath.parent
+    private val runtimeDir = xrayConfigPath.parent
     private val prevPath = runtimeDir.resolve("config.prev.json")
     private val candidatePath = runtimeDir.resolve("config.candidate.json")
+    private val dryRunPath = runtimeDir.resolve("config.dryrun.json")
     private val historyDir = runtimeDir.resolve(".history")
     private val accessLog = Path.of("/var/log/xray/access.log")
     private val errorLog = Path.of("/var/log/xray/error.log")
@@ -51,11 +46,11 @@ class ConfigService(
     )
 
     fun status(): Status {
-        val cur = readSafe(configPath)
+        val cur = readSafe(xrayConfigPath)
         val prev = readSafe(prevPath)
         val curSha = cur?.sha256()
         val prevSha = prev?.sha256()
-        val appliedAt = Files.getLastModifiedTime(configPath).toInstant().toString()
+        val appliedAt = Files.getLastModifiedTime(xrayConfigPath).toInstant().toString()
         val xrayUp = isXrayAlive()
         val xrayVersion = runQuiet(xrayBin, "-version")
             ?.let { Regex("""Xray\s+([\d.]+)""").find(it)?.groupValues?.get(1) }
@@ -78,18 +73,25 @@ class ConfigService(
     }
 
     fun getCurrentConfig(): String {
-        return Files.readString(configPath)
+        return Files.readString(xrayConfigPath)
     }
 
-    fun applyCandidate(rawJson: String): ApplyResult {
-        // 1) write candidate
-        Files.writeString(candidatePath, rawJson)
-        // 2) validate with xray -test
-        check(testConfig(candidatePath)) { "xray -test failed" }
-        // 3) compute shas
-        val candSha = rawJson.sha256()
-        val prevSha = readSafe(configPath)?.sha256()
+    fun dryRun(rawJson: String): Boolean {
+        Files.writeString(dryRunPath, rawJson)
+        return testConfig(dryRunPath)
+    }
 
+    fun applyCandidate(rawJson: String, configSha256: String?): ApplyResult {
+        val prevSha = readSafe(xrayConfigPath)?.sha256()
+        if (configSha256 != null && prevSha == configSha256) {
+            return ApplyResult(
+                applied = false,
+                currentSha = configSha256,
+                prevSha = prevSha
+            )
+        }
+
+        val candSha = rawJson.sha256()
         if (candSha == prevSha) {
             return ApplyResult(
                 applied = false,
@@ -98,27 +100,26 @@ class ConfigService(
             )
         }
 
-        // 4) rotate current -> prev
-        if (Files.exists(configPath)) {
+        Files.writeString(candidatePath, rawJson)
+        check(testConfig(candidatePath)) { "xray -test failed" }
+
+        if (Files.exists(xrayConfigPath)) {
             Files.copy(
-                configPath,
+                xrayConfigPath,
                 prevPath,
                 StandardCopyOption.REPLACE_EXISTING
             )
         }
-        // 5) archive history
-//        val stamp = DateTimeFormatter.ISO_INSTANT.format(Instant.now())
+
         val stamp = Clock.System.now().toString()
         Files.copy(candidatePath, historyDir.resolve("$stamp-$candSha.json"))
         pruneHistory()
-        // 6) promote candidate -> current
         Files.move(
             candidatePath,
-            configPath,
+            xrayConfigPath,
             StandardCopyOption.REPLACE_EXISTING,
             StandardCopyOption.ATOMIC_MOVE
         )
-        // 7) restart xray (simple MVP)
         restartXray()
         return ApplyResult(
             applied = true,
@@ -131,26 +132,26 @@ class ConfigService(
         if (!Files.exists(prevPath)) return RollbackResult(false, null)
         val prevJson = Files.readString(prevPath)
         check(testConfig(prevPath)) { "prev config invalid" }
-        Files.move(prevPath, configPath, StandardCopyOption.REPLACE_EXISTING)
+        Files.move(prevPath, xrayConfigPath, StandardCopyOption.REPLACE_EXISTING)
         restartXray()
         return RollbackResult(true, prevJson.sha256())
     }
 
-    fun restartXray() {
-        restartXrayChild()
-    }
+    fun startXray() {
+        val pb = ProcessBuilder(xrayBin, "-config", xrayConfigPath.toString())
+            .redirectErrorStream(true)
 
-    private fun restartXrayChild(): Boolean {
-        try {
-            Runtime.getRuntime().exec(arrayOf("pkill", "-f", "/usr/local/bin/xray")).waitFor()
-        } catch (_: Exception) {
-        }
-        val bin = System.getenv("XRAY_BIN") ?: "/usr/local/bin/xray"
-        val cfg = System.getenv("XRAY_CONFIG_PATH") ?: "/data/xray/current.json"
-        val pb = ProcessBuilder(bin, "-config", cfg).redirectErrorStream(true)
         val xrayPid = pb.start().pid().toInt()
         uptimeService.xrayPid = xrayPid
-        return true
+    }
+
+    fun stopXray() {
+        Runtime.getRuntime().exec(arrayOf("pkill", "-f", xrayBin)).waitFor()
+    }
+
+    fun restartXray() {
+        stopXray()
+        startXray()
     }
 
     fun tailLogs(lines: Int): String {

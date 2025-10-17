@@ -1,11 +1,14 @@
 package dev.meloda.shelt.node
 
 import dev.meloda.shelt.node.api.configureRouting
+import dev.meloda.shelt.node.base.Controller
 import dev.meloda.shelt.node.config.Environment
+import dev.meloda.shelt.node.controller.MainController
 import dev.meloda.shelt.node.plugin.*
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
+import org.koin.ktor.ext.get
 
 fun main() {
     embeddedServer(
@@ -29,5 +32,9 @@ fun Application.module() {
     configureCallId()
     configureContentNegotiation()
     configureAuthentication()
-    configureRouting()
+
+    val controllers: List<Controller> = listOf(
+        get<MainController>()
+    )
+    configureRouting(controllers = controllers)
 }
