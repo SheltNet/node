@@ -8,7 +8,10 @@ import dev.meloda.shelt.node.plugin.*
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
+import io.ktor.util.logging.KtorSimpleLogger
 import org.koin.ktor.ext.get
+
+val logger = KtorSimpleLogger("LOGGER")
 
 fun main() {
     embeddedServer(

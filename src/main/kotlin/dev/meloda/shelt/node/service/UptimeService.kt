@@ -1,7 +1,7 @@
 package dev.meloda.shelt.node.service
 
+import dev.meloda.shelt.node.logger
 import dev.meloda.shelt.node.model.OSType
-import org.koin.logger.SLF4JLogger
 import java.lang.management.ManagementFactory
 import java.nio.file.Files
 import java.nio.file.Path
@@ -9,10 +9,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-class UptimeService(
-    private val osType: OSType,
-    private val logger: SLF4JLogger,
-) {
+class UptimeService(private val osType: OSType) {
     var xrayPid: Int? = null
 
     fun ktorUptime(): Duration {
