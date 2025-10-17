@@ -28,10 +28,10 @@ RUN apk add --no-cache ca-certificates curl unzip dumb-init
 
 # install Xray
 RUN set -eux; \
-    curl -fsSL -o /tmp/xray.zip "https://github.com/XTLS/Xray-core/releases/download/v${XRAY_VER}/Xray-linux-64.zip" && \
-    unzip /tmp/xray.zip -d /tmp/xray && \
-    install -m 0755 /tmp/xray/xray /usr/local/bin/xray && \
-    rm -rf /tmp/xray /tmp/xray.zip \
+    curl -fsSL -o /tmp/xray.zip "https://github.com/XTLS/Xray-core/releases/download/v${XRAY_VER}/Xray-linux-64.zip"; \
+    unzip /tmp/xray.zip -d /tmp/xray; \
+    install -m 0755 /tmp/xray/xray /usr/local/bin/xray; \
+    rm -rf /tmp/xray /tmp/xray.zip; \
     mkdir -p /var/log/xray
 
 WORKDIR /app
