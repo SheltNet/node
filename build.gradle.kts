@@ -1,15 +1,11 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.ktor)
     alias(libs.plugins.kotlin.plugin.serialization)
-    alias(libs.plugins.ksp)
 }
 
-group = "dev.meloda"
-version = "1.0-SNAPSHOT"
+group = "dev.meloda.shelt"
+version = "1.0.0"
 
 application {
     mainClass.set("dev.meloda.shelt.node.ApplicationKt")
@@ -38,18 +34,4 @@ dependencies {
 
     implementation(libs.logback.classic)
     implementation(libs.org.jetbrains.kotlinx.serialization.json)
-}
-
-tasks.test {
-    useJUnitPlatform()
-}
-
-tasks.withType<KotlinCompile> {
-    compilerOptions {
-        jvmTarget = JvmTarget.JVM_21
-    }
-}
-
-kotlin {
-    jvmToolchain(21)
 }

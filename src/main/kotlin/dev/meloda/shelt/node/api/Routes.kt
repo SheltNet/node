@@ -17,11 +17,11 @@ val httpPort: Int = System.getenv("HTTP_PORT")?.toIntOrNull() ?: 8081
 val listenHost: String = System.getenv("LISTEN_HOST") ?: "0.0.0.0"
 val token: String = System.getenv("NODE_AGENT_TOKEN") ?: "dev-token"
 private val nodeId: String = System.getenv("NODE_ID") ?: "node-unknown"
-private val xrayConfigPath: Path = Path.of(System.getenv("CONF_DIR")?.plus("/config.json") ?: "/data/xray/config.json")
-private val keepVersions: Int = (System.getenv("KEEP_VERSIONS") ?: "10").toInt()
+private val xrayConfigPath: Path = Path.of((System.getenv("CONF_DIR") ?: "/data/xray") + "/config.json")
+private val keepVersions: Int = System.getenv("KEEP_VERSIONS")?.toIntOrNull() ?: 10
 private val xrayBin: String = System.getenv("XRAY_BIN") ?: "/usr/local/bin/xray"
 private val xrayServer: String = System.getenv("XRAY_SYSTEM_SERVER") ?: "127.0.0.1:10085"
-private val xrayTimeout: Long = (System.getenv("XRAY_TIMEOUT") ?: "4000").toLong()
+private val xrayTimeout: Long = System.getenv("XRAY_TIMEOUT")?.toLongOrNull() ?: 4000
 private val xrayDefaultInboundTag: String = System.getenv("XRAY_DEFAULT_INBOUND_TAG") ?: "vless-reality"
 
 @Serializable
