@@ -15,7 +15,7 @@ cleanup() {
     wait "$xr_pid" || true
   fi
 }
-trap cleanup INT TERM
+trap cleanup INT TERM EXIT
 
 # Launching xray if config and bin exists
 if [ -x "$XRAY_BIN" ] && [ -f "$CONF_DIR/config.json" ]; then
