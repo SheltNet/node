@@ -2,7 +2,7 @@
 kotlin = "2.2.21"
 koin = "4.1.1"
 ktor = "3.3.2"
-logback = "1.5.20
+logback = "1.5.20"
 kotlinx-serialization = "1.9.0"
 
 [libraries]
@@ -31,3 +31,4 @@ org-jetbrains-kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kot
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 ktor = { id = "io.ktor.plugin", version.ref = "ktor" }
 kotlin-plugin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+
