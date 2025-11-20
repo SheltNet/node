@@ -103,7 +103,13 @@ class MainController(private val configService: ConfigService) : Controller {
             }
 
             post("control") {
-                when (val operation = call.request.queryParameters["op"]?.let(ControlOperation::valueOf)) {
+                when (
+                    val operation = try {
+                        call.request.queryParameters["op"]?.let(ControlOperation::valueOf)
+                    } catch (_: Exception) {
+                        null
+                    }
+                ) {
                     ControlOperation.START -> configService.startXray()
                     ControlOperation.STOP -> configService.stopXray()
                     ControlOperation.RESTART -> configService.restartXray()
