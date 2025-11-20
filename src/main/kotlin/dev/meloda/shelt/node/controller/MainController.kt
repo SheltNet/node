@@ -103,9 +103,10 @@ class MainController(private val configService: ConfigService) : Controller {
             }
 
             post("control") {
+                val op = call.request.queryParameters["op"]
                 when (
-                    val operation = try {
-                        call.request.queryParameters["op"]?.let(ControlOperation::valueOf)
+                    try {
+                        op?.let(ControlOperation::valueOf)
                     } catch (_: Exception) {
                         null
                     }
@@ -113,7 +114,7 @@ class MainController(private val configService: ConfigService) : Controller {
                     ControlOperation.START -> configService.startXray()
                     ControlOperation.STOP -> configService.stopXray()
                     ControlOperation.RESTART -> configService.restartXray()
-                    else -> call.respond(HttpStatusCode.BadRequest, "Unknown operation: $operation")
+                    else -> call.respond(HttpStatusCode.BadRequest, "Unknown operation: $op")
                 }
                 call.respond(mapOf("ok" to true))
             }
