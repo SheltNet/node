@@ -15,6 +15,14 @@ application {
 }
 
 repositories {
+    val nexusMavenUrl = providers.gradleProperty("NEXUS_MAVEN_URL")
+        .orElse(providers.environmentVariable("NEXUS_MAVEN_URL"))
+        .orNull
+
+    if (!nexusMavenUrl.isNullOrBlank()) {
+        maven(url = uri(nexusMavenUrl))
+    }
+
     mavenCentral()
 }
 
