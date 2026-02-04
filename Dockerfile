@@ -18,7 +18,7 @@ RUN set -eux; \
 # ---------- runtime ----------
 FROM eclipse-temurin:21-jre-alpine AS runtime
 
-ENV XRAY_VER=26.2.2 \
+ENV XRAY_VER=26.2.4 \
     CONF_DIR=/data/xray \
     XRAY_BIN=/usr/local/bin/xray \
     HTTP_PORT=8081
