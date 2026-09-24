@@ -26,4 +26,4 @@ fi
 # JVM flags for containers
 JAVA_OPTS="${JAVA_OPTS:-} -XX:MaxRAMPercentage=95 -XX:InitialRAMPercentage=10 -XX:+UseContainerSupport"
 
-exec java "$JAVA_OPTS" -jar "$APP_JAR"
+exec java $JAVA_OPTS -jar "$APP_JAR"
