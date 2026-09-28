@@ -144,7 +144,7 @@ class ConfigService(
             return
         }
 
-        if (xrayProcess?.isAlive == true) {
+        if (isXrayAlive()) {
             logger.info("Xray is already running")
             return
         }
@@ -169,7 +169,7 @@ class ConfigService(
 
         val process = xrayProcess ?: return
 
-        if (process.isAlive) {
+        if (isXrayAlive()) {
             process.destroy()
 
             if (!process.waitFor(5, TimeUnit.SECONDS)) {
@@ -214,22 +214,40 @@ class ConfigService(
     }
 
     private fun runStatsQuery(withReset: Boolean): String? {
-        val cmd = listOf(
-            xrayBin,
-            "api",
-            "statsquery",
-            "--server=${xrayServer}",
-            if (withReset) "-reset" else ""
-        ).filter { it.trim().isNotBlank() }
+        if (!isXrayAlive()) return null
 
-        val p = ProcessBuilder(cmd).redirectErrorStream(true).start()
-        p.waitFor(xrayTimeout, TimeUnit.MILLISECONDS)
-        if (p.isAlive) {
-            p.destroyForcibly()
+        val cmd = buildList {
+            add(xrayBin)
+            add("api")
+            add("statsquery")
+            add("--server=$xrayServer")
+
+            if (withReset) {
+                add("-reset")
+            }
+        }
+
+        val process = ProcessBuilder(cmd)
+            .redirectErrorStream(true)
+            .start()
+
+        val finished = process.waitFor(xrayTimeout, TimeUnit.MILLISECONDS)
+
+        if (!finished) {
+            process.destroyForcibly()
+            process.waitFor()
             return null
         }
-        if (p.exitValue() != 0) return null
-        return p.inputStream.bufferedReader().use(BufferedReader::readText)
+
+        val output = process.inputStream
+            .bufferedReader()
+            .readText()
+
+        if (process.exitValue() != 0) {
+            return null
+        }
+
+        return output
     }
 
     private fun reduceAllQueryStats(jsonStr: String, inboundTag: String, nodeId: String): StatsResponse {
@@ -294,13 +312,9 @@ class ConfigService(
         }
     }
 
-    private fun isXrayAlive(): Boolean =
-        try {
-            Socket("127.0.0.1", 443).use { true }
-        } catch (e: Exception) {
-            e.printStackTrace()
-            false
-        }
+    private fun isXrayAlive(): Boolean {
+        return xrayProcess?.isAlive == true
+    }
 
     private fun readSafe(p: Path): String? = try {
         Files.readString(p)
