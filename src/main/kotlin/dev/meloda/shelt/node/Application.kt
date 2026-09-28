@@ -5,6 +5,7 @@ import dev.meloda.shelt.node.base.Controller
 import dev.meloda.shelt.node.config.Environment
 import dev.meloda.shelt.node.controller.MainController
 import dev.meloda.shelt.node.plugin.*
+import dev.meloda.shelt.node.service.ConfigService
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
@@ -30,6 +31,14 @@ fun main() {
 
 fun Application.module() {
     configureDI()
+
+    val configService = get<ConfigService>()
+    configService.startXray()
+
+    monitor.subscribe(ApplicationStopped) {
+        configService.stopXray()
+    }
+
     configureDefaultHeaders()
     configureCORS()
     configureCallId()

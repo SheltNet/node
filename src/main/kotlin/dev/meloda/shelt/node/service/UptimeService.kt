@@ -23,16 +23,9 @@ class UptimeService(private val osType: OSType) {
     }
 
     fun xrayUptime(): Duration {
-        if (xrayPid == null) logger.debug("xrayPid is null. Searching by process")
-        val processPid = if (xrayPid == null) {
-            val pid = getPidByName()
-            if (pid == null) logger.error("processPid is null. Make sure that xray is working properly")
-            pid
-        } else null
-
-        if (processPid == null) error("xray pid is null")
-
-        return xrayUptimeByPid(xrayPid ?: processPid)
+        xrayPid?.let { pid -> return xrayUptimeByPid(pid) }
+        logger.debug("xrayPid is null. Searching by process")
+        error("xray pid is null")
     }
 
     private fun xrayUptimeByPid(pid: Int): Duration {
@@ -53,12 +46,6 @@ class UptimeService(private val osType: OSType) {
     private fun bootTimeSeconds(): Long {
         val line = Files.readAllLines(Path.of("/proc/stat")).first { it.startsWith("btime") }
         return line.split("\\s+".toRegex())[1].toLong()
-    }
-
-    private fun getPidByName(): Int? {
-        val proc = ProcessBuilder("pidof", "xray").start()
-        val pid = proc.inputStream.bufferedReader().readText().trim()
-        return pid.takeIf { it.isNotEmpty() }?.split(" ")?.first()?.toInt()
     }
 
     private fun osLinuxUptime(): Duration {

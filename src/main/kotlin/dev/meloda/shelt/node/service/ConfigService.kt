@@ -2,6 +2,7 @@ package dev.meloda.shelt.node.service
 
 import dev.meloda.shelt.node.config.Environment
 import dev.meloda.shelt.node.extensions.sha256
+import dev.meloda.shelt.node.logger
 import dev.meloda.shelt.node.model.*
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
@@ -133,16 +134,54 @@ class ConfigService(
         return RollbackResult(true, previousJson.sha256())
     }
 
-    fun startXray() {
-        val pb = ProcessBuilder(xrayBin, "-config", xrayConfigPath.toString())
-            .redirectErrorStream(true)
+    private var xrayProcess: Process? = null
 
-        val xrayPid = pb.start().pid().toInt()
-        uptimeService.xrayPid = xrayPid
+    fun startXray() {
+        logger.info("Starting xray")
+
+        if (!Files.exists(xrayConfigPath)) {
+            logger.info("Xray config does not exist, skipping startup")
+            return
+        }
+
+        if (xrayProcess?.isAlive == true) {
+            logger.info("Xray is already running")
+            return
+        }
+
+        val process = ProcessBuilder(
+            xrayBin,
+            "-config",
+            xrayConfigPath.toString()
+        )
+            .redirectOutput(ProcessBuilder.Redirect.INHERIT)
+            .redirectError(ProcessBuilder.Redirect.INHERIT)
+            .start()
+
+        xrayProcess = process
+        uptimeService.xrayPid = process.pid().toInt()
+
+        logger.info("Xray started with pid=${process.pid()}")
     }
 
     fun stopXray() {
-        Runtime.getRuntime().exec(arrayOf("pkill", "-f", xrayBin)).waitFor()
+        logger.info("Stopping xray")
+
+        val process = xrayProcess ?: return
+
+        if (process.isAlive) {
+            process.destroy()
+
+            if (!process.waitFor(5, TimeUnit.SECONDS)) {
+                process.destroyForcibly()
+                process.waitFor()
+            }
+        }
+
+        xrayProcess = null
+        uptimeService.xrayPid = null
+
+        logger.info("Xray stopped")
     }
 
     fun restartXray() {
