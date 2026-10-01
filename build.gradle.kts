@@ -40,10 +40,6 @@ dependencies {
     implementation(libs.ktor.server.call.logging)
     implementation(libs.ktor.server.auth)
 
-    implementation(libs.koin.core)
-    implementation(libs.koin.logger.slf4j)
-    implementation(libs.koin.ktor)
-
     implementation(libs.logback.classic)
     implementation(libs.org.jetbrains.kotlinx.serialization.json)
 }

@@ -7,8 +7,6 @@ import dev.meloda.shelt.node.model.*
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
 import kotlinx.serialization.json.Json
-import java.io.BufferedReader
-import java.net.Socket
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -25,6 +23,7 @@ class ConfigService(
     private val xrayBin: String = Environment.xrayBin
     private val xrayServer: String = Environment.xraySystemServer
     private val xrayTimeout: Long = Environment.xrayTimeout
+    private var xrayVersion: String? = null
     private val runtimeDir = xrayConfigPath.parent
     private val previousPath = runtimeDir.resolve("config.prev.json")
     private val candidatePath = runtimeDir.resolve("config.candidate.json")
@@ -32,6 +31,8 @@ class ConfigService(
     private val historyDir = runtimeDir.resolve(".history")
     private val accessLog = Path.of("/var/log/xray/access.log")
     private val errorLog = Path.of("/var/log/xray/error.log")
+
+    private var xrayProcess: Process? = null
 
     init {
         Files.createDirectories(historyDir)
@@ -44,15 +45,15 @@ class ConfigService(
         val previousSha = previousConfig?.sha256()
         val appliedAt = Files.getLastModifiedTime(xrayConfigPath).toInstant().toString()
         val xrayUp = isXrayAlive()
-        val xrayVersion = runQuiet(xrayBin, "-version")
-            ?.let { Regex("""Xray\s+([\d.]+)""").find(it)?.groupValues?.get(1) }
 
-        val tail = Files.list(historyDir)
-            .filter { Files.isRegularFile(it) }
-            .sorted(Comparator.reverseOrder())
-            .limit(5)
-            .map { it.fileName.toString() }
-            .toList()
+        val tail = Files.list(historyDir).use { stream ->
+            stream
+                .filter(Files::isRegularFile)
+                .sorted(Comparator.reverseOrder())
+                .limit(5)
+                .map { it.fileName.toString() }
+                .toList()
+        }
 
         return StatusResponse(
             nodeId = nodeId,
@@ -134,10 +135,11 @@ class ConfigService(
         return RollbackResult(true, previousJson.sha256())
     }
 
-    private var xrayProcess: Process? = null
-
     fun startXray() {
         logger.info("Starting xray")
+
+        xrayVersion = runQuiet(xrayBin, "-version")
+            ?.let { Regex("""Xray\s+([\d.]+)""").find(it)?.groupValues?.get(1) }
 
         if (!Files.exists(xrayConfigPath)) {
             logger.info("Xray config does not exist, skipping startup")
@@ -295,10 +297,12 @@ class ConfigService(
     }
 
     private fun pruneHistory() {
-        val files = Files.list(historyDir)
-            .filter(Files::isRegularFile)
-            .sorted(Comparator.reverseOrder())
-            .toList()
+        val files = Files.list(historyDir).use { stream ->
+            stream
+                .filter(Files::isRegularFile)
+                .sorted(Comparator.reverseOrder())
+                .toList()
+        }
 
         files.drop(keepVersions).forEach(Files::deleteIfExists)
     }

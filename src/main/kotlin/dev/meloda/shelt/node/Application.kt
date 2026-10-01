@@ -4,15 +4,17 @@ import dev.meloda.shelt.node.api.configureRouting
 import dev.meloda.shelt.node.base.Controller
 import dev.meloda.shelt.node.config.Environment
 import dev.meloda.shelt.node.controller.MainController
+import dev.meloda.shelt.node.model.OSType
 import dev.meloda.shelt.node.plugin.*
 import dev.meloda.shelt.node.service.ConfigService
+import dev.meloda.shelt.node.service.UptimeService
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
-import io.ktor.util.logging.KtorSimpleLogger
-import org.koin.ktor.ext.get
+import io.ktor.util.logging.*
+import kotlinx.serialization.json.Json
 
-val logger = KtorSimpleLogger("LOGGER")
+val logger = KtorSimpleLogger("NODE_LOGGER")
 
 fun main() {
     embeddedServer(
@@ -20,8 +22,8 @@ fun main() {
         configure = {
             connectors.add(
                 EngineConnectorBuilder().apply {
-                    host = Environment.host
-                    port = Environment.port
+                    host = Environment.apiHost
+                    port = Environment.apiPort
                 }
             )
         },
@@ -30,9 +32,14 @@ fun main() {
 }
 
 fun Application.module() {
-    configureDI()
+    val uptimeService = UptimeService(OSType.LINUX)
+    val json = Json {
+        ignoreUnknownKeys = true
+        explicitNulls = true
+        prettyPrint = false
+    }
 
-    val configService = get<ConfigService>()
+    val configService = ConfigService(uptimeService, json)
     configService.startXray()
 
     monitor.subscribe(ApplicationStopped) {
@@ -42,11 +49,11 @@ fun Application.module() {
     configureDefaultHeaders()
     configureCORS()
     configureCallId()
-    configureContentNegotiation()
+    configureContentNegotiation(json)
     configureAuthentication()
 
     val controllers: List<Controller> = listOf(
-        get<MainController>()
+        MainController(configService)
     )
     configureRouting(controllers = controllers)
 }

@@ -5,10 +5,9 @@
         </encoder>
     </appender>
 
-    <logger name="LOGGER" level="DEBUG"/>
+    <logger name="NODE_LOGGER" level="DEBUG"/>
     <logger name="io.netty" level="WARN"/>
     <logger name="io.ktor" level="INFO"/>
-    <logger name="org.koin" level="INFO"/>
 
     <root level="INFO">
         <appender-ref ref="STDOUT"/>

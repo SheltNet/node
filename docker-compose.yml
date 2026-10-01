@@ -9,8 +9,8 @@ services:
       NODE_ID: "node-1"
       CONF_DIR: "/data/xray"
       XRAY_BIN: "/usr/local/bin/xray"
-      HTTP_PORT: "8081" # API PORT
-      LISTEN_HOST: "0.0.0.0"
+      PORT: "8081" # API PORT
+      HOST: "0.0.0.0"
     ports:
       - "8081:8081" # API
       - "443:443" # HTTPS

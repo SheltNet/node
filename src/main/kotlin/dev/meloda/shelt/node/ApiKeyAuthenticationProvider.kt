@@ -7,7 +7,7 @@ class ApiKeyAuthenticationProvider internal constructor(config: Config = Config(
 
     override suspend fun onAuthenticate(context: AuthenticationContext) {
         val headers = context.call.request.headers
-        if (!headers.contains(HEADER_TAG) || headers[HEADER_TAG] != "Bearer ${Environment.nodeAgentToken}") {
+        if (!headers.contains(HEADER_TAG) || headers[HEADER_TAG] != "Bearer ${Environment.nodeAccessToken}") {
             throw IllegalArgumentException("Wrong token. F off")
         }
     }

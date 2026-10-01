@@ -21,15 +21,15 @@ object Environment {
         }
     }
 
-    val host: String by lazy {
+    val apiHost: String by lazy {
         get("HOST", "0.0.0.0")
     }
 
-    val port: Int by lazy {
+    val apiPort: Int by lazy {
         get("PORT", 8081)
     }
 
-    val nodeAgentToken: String by lazy {
+    val nodeAccessToken: String by lazy {
         require("NODE_AGENT_TOKEN")
     }
 

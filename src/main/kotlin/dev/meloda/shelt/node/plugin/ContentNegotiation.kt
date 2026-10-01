@@ -5,14 +5,8 @@ import io.ktor.server.application.*
 import io.ktor.server.plugins.contentnegotiation.*
 import kotlinx.serialization.json.Json
 
-fun Application.configureContentNegotiation() {
+fun Application.configureContentNegotiation(json: Json) {
     install(ContentNegotiation) {
-        json(
-            Json {
-                ignoreUnknownKeys = true
-                prettyPrint = true
-                explicitNulls = true
-            }
-        )
+        json(json)
     }
 }
