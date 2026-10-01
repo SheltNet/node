@@ -43,7 +43,13 @@ class ConfigService(
         val previousConfig = readSafe(previousPath)
         val currentSha = currentConfig?.sha256()
         val previousSha = previousConfig?.sha256()
-        val appliedAt = Files.getLastModifiedTime(xrayConfigPath).toInstant().toString()
+
+        val appliedAt = runCatching {
+            Files.getLastModifiedTime(xrayConfigPath)
+                .toInstant()
+                .toString()
+        }.getOrNull()
+
         val xrayUp = isXrayAlive()
 
         val tail = Files.list(historyDir).use { stream ->
