@@ -23,7 +23,6 @@ class ConfigService(
     private val xrayBin: String = Environment.xrayBin
     private val xrayServer: String = Environment.xraySystemServer
     private val xrayTimeout: Long = Environment.xrayTimeout
-    private var xrayVersion: String? = null
     private val runtimeDir = xrayConfigPath.parent
     private val previousPath = runtimeDir.resolve("config.prev.json")
     private val candidatePath = runtimeDir.resolve("config.candidate.json")
@@ -32,7 +31,11 @@ class ConfigService(
     private val accessLog = Path.of("/var/log/xray/access.log")
     private val errorLog = Path.of("/var/log/xray/error.log")
 
+    @Volatile
     private var xrayProcess: Process? = null
+
+    @Volatile
+    private var xrayVersion: String? = null
 
     init {
         Files.createDirectories(historyDir)
@@ -81,6 +84,7 @@ class ConfigService(
         return testConfig(dryRunPath)
     }
 
+    @Synchronized
     fun applyCandidate(rawJson: String, configSha256: String?): ApplyResult {
         val prevSha = readSafe(xrayConfigPath)?.sha256()
         if (configSha256 != null && prevSha == configSha256) {
@@ -128,6 +132,7 @@ class ConfigService(
         )
     }
 
+    @Synchronized
     fun rollback(): RollbackResult {
         if (!Files.exists(previousPath)) return RollbackResult(false, null)
 
@@ -141,6 +146,7 @@ class ConfigService(
         return RollbackResult(true, previousJson.sha256())
     }
 
+    @Synchronized
     fun startXray() {
         logger.info("Starting xray")
 
@@ -172,6 +178,7 @@ class ConfigService(
         logger.info("Xray started with pid=${process.pid()}")
     }
 
+    @Synchronized
     fun stopXray() {
         logger.info("Stopping xray")
 
@@ -192,6 +199,7 @@ class ConfigService(
         logger.info("Xray stopped")
     }
 
+    @Synchronized
     fun restartXray() {
         stopXray()
         startXray()
