@@ -4,16 +4,10 @@ WORKDIR /src
 COPY . .
 # gradle cache
 RUN --mount=type=cache,target=/root/.gradle \
-    ( ./gradlew --no-daemon shadowJar || ./gradlew --no-daemon build -x test )
+    ./gradlew --no-daemon buildFatJar
 
-# search any assembled jar (prioritizing fat/ALL) and place it in /src/out/app.jar
-RUN set -eux; \
-    mkdir -p /src/out; \
-    JAR="$(find . -type f \
-        \( -path '*/build/libs/*-all.jar' -o -path '*/build/libs/*-shadow.jar' -o -path '*/build/libs/*-fat.jar' -o -path '*/build/libs/*.jar' \) \
-        | head -n1)"; \
-    [ -n "$JAR" ]; \
-    cp "$JAR" /src/out/app.jar
+RUN mkdir -p /src/out && \
+    cp build/libs/*-all.jar /src/out/app.jar
 
 # ---------- runtime ----------
 FROM eclipse-temurin:21-jre-alpine AS runtime
