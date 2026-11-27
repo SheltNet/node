@@ -61,11 +61,61 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Validate Nginx and Compose configuration
+      - name: Validate and smoke-test Node, Nginx and fallback routing
         if: github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/feat/')
         run: |
           set -eu
-          REALITY_DOMAIN=ci.example.test ACME_EMAIL= docker compose config -q
-          mkdir -p .ci/letsencrypt .ci/nginx
-          touch .ci/nginx/nginx.conf
+          NODE_IMAGE_TAG=ci REALITY_DOMAIN=ci.example.test ACME_EMAIL= docker compose config -q
+          mkdir -p .ci/letsencrypt .ci/nginx data/xray data/letsencrypt data/acme-webroot
+          touch .ci/nginx/nginx.conf data/nginx.conf
           docker run --rm --entrypoint /nginx-entrypoint.sh -e REALITY_DOMAIN=ci.example.test -e NGINX_CONFIG_TEST_ONLY=true --add-host shelt-node:127.0.0.1 --add-host host.docker.internal:127.0.0.1 -v "$PWD/.ci/letsencrypt:/etc/letsencrypt" -v "$PWD/.ci/nginx/nginx.conf:/etc/nginx/nginx.conf" ghcr.io/sheltnet/node:ci
+          private_key="$(docker run --rm --entrypoint /usr/local/bin/xray ghcr.io/sheltnet/node:ci x25519 | sed -n 's/^PrivateKey: //p')"
+          test -n "$private_key"
+          cat > data/xray/config.json <<EOF
+          {
+            "log": {"loglevel": "warning"},
+            "inbounds": [{
+              "port": 443,
+              "protocol": "vless",
+              "settings": {"clients": [], "decryption": "none"},
+              "streamSettings": {
+                "network": "tcp",
+                "security": "reality",
+                "realitySettings": {
+                  "show": false,
+                  "dest": "nginx-edge:9443",
+                  "xver": 0,
+                  "serverNames": ["ci.example.test"],
+                  "privateKey": "$private_key",
+                  "shortIds": ["0123456789abcdef"]
+                }
+              }
+            }],
+            "outbounds": [{"protocol": "freedom"}]
+          }
+          EOF
+          cat > .ci/smoke.env <<EOF
+          NODE_ID=ci
+          NODE_AGENT_TOKEN=ci-token
+          REALITY_DOMAIN=ci.example.test
+          ACME_EMAIL=
+          NODE_IMAGE_TAG=ci
+          API_PORT=18081
+          HTTP_PORT=18080
+          HTTPS_PORT=18443
+          ADMIN_PORT=17654
+          API_PROXY_PORT=14521
+          EOF
+          cleanup() {
+            docker compose --env-file .ci/smoke.env -p shelt-ci down --remove-orphans >/dev/null 2>&1 || true
+            sudo rm -rf data .ci/smoke.env .ci/letsencrypt .ci/nginx
+          }
+          trap cleanup EXIT
+          docker compose --env-file .ci/smoke.env -p shelt-ci up -d --no-build shelt-node nginx-edge
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18081/api/v1/health >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:18081/api/v1/health >/dev/null
+          docker compose --env-file .ci/smoke.env -p shelt-ci exec -T shelt-node /usr/local/bin/xray -test -config /data/xray/config.json
+          curl --resolve ci.example.test:18443:127.0.0.1 -kfsS https://ci.example.test:18443/ | grep -q Framevault
