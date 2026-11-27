@@ -19,6 +19,7 @@ services:
       - "8081"
     volumes:
       - ./data:/data
+      - ./data/nginx.conf:/etc/nginx/nginx.conf:ro
     cap_add:
       - NET_BIND_SERVICE
     restart: unless-stopped
@@ -51,6 +52,7 @@ services:
     volumes:
       - ./data/letsencrypt:/etc/letsencrypt
       - ./data/acme-webroot:/var/www/certbot
+      - ./data/nginx.conf:/etc/nginx/nginx.conf
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "nginx", "-t"]
@@ -60,7 +62,7 @@ services:
       start_period: 5s
 
   certbot:
-    image: certbot/certbot:v4.2.0
+    image: ghcr.io/sheltnet/node:dev
     container_name: shelt-certbot
     pid: "service:nginx-edge"
     depends_on:
@@ -72,6 +74,7 @@ services:
     volumes:
       - ./data/letsencrypt:/etc/letsencrypt
       - ./data/acme-webroot:/var/www/certbot
+      - ./data/nginx.conf:/etc/nginx/nginx.conf:ro
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -87,7 +90,7 @@ services:
             certbot certonly --webroot -w /var/www/certbot --non-interactive --agree-tos --register-unsafely-without-email --keep-until-expiring -d "$$REALITY_DOMAIN" || true
           fi
           if [ -s "/etc/letsencrypt/live/$$REALITY_DOMAIN/fullchain.pem" ] && [ -s "/etc/letsencrypt/live/$$REALITY_DOMAIN/privkey.pem" ]; then
-            kill -HUP 1 || true
+            nginx -t && kill -HUP 1 || true
           fi
           sleep 12h
         done
