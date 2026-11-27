@@ -6,4 +6,4 @@ Set `REALITY_DOMAIN` to the node hostname and `ACME_EMAIL` to an address for cer
 
 For Self-steal, keep the existing backend fields and configure the node's `reality_dest` as `nginx-edge:9443`, with `reality_server_names` equal to the node domain. The Docker service name is resolved on the Compose network; no container subnet is embedded. Existing external REALITY targets continue to work unchanged. The internal target is a separate HTTPS listener, so it cannot recurse through the public 443 SNI router.
 
-Validate the rendered configuration with `docker compose config` and `docker compose exec nginx-edge nginx -t`. Test HTTPS with `curl --resolve DOMAIN:443:127.0.0.1 https://DOMAIN/`; the public connection traverses Nginx stream and Xray fallback to Framevault.
+Validate the rendered configuration with `docker compose config` and `docker compose exec nginx-edge nginx -t`. Test HTTPS with `curl --resolve DOMAIN:443:127.0.0.1 https://DOMAIN/`; the public connection traverses Nginx stream and Xray fallback to Framevault. On certificate renewal, the sidecar runs `nginx -t` before signalling the shared Nginx master to reload.
