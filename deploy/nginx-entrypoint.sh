@@ -19,4 +19,5 @@ fi
 
 envsubst '${REALITY_DOMAIN} ${TLS_CERT_DIR}' < /opt/shelt-node/deploy/nginx.conf.template > /etc/nginx/nginx.conf
 nginx -t
+if [ "${NGINX_CONFIG_TEST_ONLY:-false}" = "true" ]; then exit 0; fi
 exec nginx -g 'daemon off;'
