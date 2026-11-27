@@ -5,6 +5,7 @@ on:
     branches:
       - dev
       - master
+      - 'feat/**'
   pull_request:
   workflow_dispatch:
 
@@ -47,21 +48,21 @@ jobs:
           tags: |
             type=raw,value=latest,enable=${{ github.ref_name == 'master' }}
             type=ref,event=branch
-            type=raw,value=ci,enable=${{ github.event_name == 'pull_request' }}
+            type=raw,value=ci,enable=${{ github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/feat/') }}
 
       - name: Build and push Docker image
         uses: docker/build-push-action@v5
         with:
           context: .
-          push: ${{ github.event_name != 'pull_request' }}
-          load: ${{ github.event_name == 'pull_request' }}
+          push: ${{ github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/heads/feat/') }}
+          load: ${{ github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/feat/') }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Validate Nginx and Compose configuration
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/feat/')
         run: |
           set -eu
           docker compose config -q
