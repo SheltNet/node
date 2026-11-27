@@ -17,6 +17,7 @@ if [ ! -s "$TLS_CERT_DIR/fullchain.pem" ] || [ ! -s "$TLS_CERT_DIR/privkey.pem" 
   chmod 600 "$TLS_CERT_DIR/privkey.pem"
 fi
 
+export TLS_CERT_DIR
 envsubst '${REALITY_DOMAIN} ${TLS_CERT_DIR}' < /opt/shelt-node/deploy/nginx.conf.template > /etc/nginx/nginx.conf
 nginx -t
 if [ "${NGINX_CONFIG_TEST_ONLY:-false}" = "true" ]; then exit 0; fi
