@@ -53,7 +53,22 @@ jobs:
         with:
           context: .
           push: ${{ github.event_name != 'pull_request' }}
+          load: ${{ github.event_name == 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Validate Nginx and Compose configuration
+        if: github.event_name == 'pull_request'
+        run: |
+          set -eu
+          docker compose config -q
+          mkdir -p .ci/letsencrypt .ci/nginx
+          touch .ci/nginx/nginx.conf
+          docker run --rm --entrypoint /nginx-entrypoint.sh \\
+            -e REALITY_DOMAIN=ci.example.test \\
+            -e NGINX_CONFIG_TEST_ONLY=true \\
+            -v "$PWD/.ci/letsencrypt:/etc/letsencrypt" \\
+            -v "$PWD/.ci/nginx/nginx.conf:/etc/nginx/nginx.conf" \\
+            ghcr.io/sheltnet/node:dev
