@@ -154,15 +154,18 @@ jobs:
             }]
           }
           EOF
-          docker run --rm --network shelt-ci_default -v "$PWD/.ci/client.json:/client.json:ro" --entrypoint /bin/sh ghcr.io/sheltnet/node:ci -c '
+          target_ip="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' shelt-nginx)"
+          docker compose --env-file .ci/smoke.env -p shelt-ci exec -T shelt-node curl -kfsS https://$REALITY_TEST_TARGET:9443/ | grep -q Framevault
+          docker run --rm --network shelt-ci_default -e REALITY_TEST_TARGET="$target_ip" -v "$PWD/.ci/client.json:/client.json:ro" --entrypoint /bin/sh ghcr.io/sheltnet/node:ci -c '
             set -eu
             /usr/local/bin/xray run -c /client.json >/tmp/xray-client.log 2>&1 &
             client_pid=$!
             trap "kill $client_pid 2>/dev/null || true" EXIT
             for attempt in $(seq 1 20); do
-              if curl --socks5-hostname 127.0.0.1:1080 -kfsS --max-time 5 https://nginx-edge:9443/ | grep -q Framevault; then exit 0; fi
+              if curl --socks5-hostname 127.0.0.1:1080 -kfsS --max-time 5 https://$REALITY_TEST_TARGET:9443/ | grep -q Framevault; then exit 0; fi
               sleep 1
             done
             cat /tmp/xray-client.log
+            docker compose --env-file .ci/smoke.env -p shelt-ci logs --no-color --tail=100 shelt-node nginx-edge || true
             exit 1
           '
