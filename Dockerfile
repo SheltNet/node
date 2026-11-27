@@ -13,7 +13,7 @@ ENV XRAY_VER=26.6.27 \
     XRAY_BIN=/usr/local/bin/xray \
     PORT=8081
 
-RUN apk add --no-cache ca-certificates curl unzip dumb-init nginx nginx-mod-stream gettext openssl
+RUN apk add --no-cache ca-certificates curl unzip dumb-init nginx nginx-mod-stream gettext openssl certbot
 
 RUN set -eux; \
     curl -fsSL -o /tmp/xray.zip "https://github.com/XTLS/Xray-core/releases/download/v${XRAY_VER}/Xray-linux-64.zip"; \
