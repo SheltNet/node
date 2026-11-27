@@ -83,15 +83,18 @@ services:
           exec sleep infinity
         fi
         while :; do
+          CERT="/etc/letsencrypt/live/$$REALITY_DOMAIN/fullchain.pem"
+          before=$$(openssl x509 -in "$$CERT" -noout -serial 2>/dev/null || true)
           if [ -n "$$ACME_EMAIL" ]; then
             certbot certonly --webroot -w /var/www/certbot --non-interactive --agree-tos --email "$$ACME_EMAIL" --keep-until-expiring -d "$$REALITY_DOMAIN" || true
           else
             certbot certonly --webroot -w /var/www/certbot --non-interactive --agree-tos --register-unsafely-without-email --keep-until-expiring -d "$$REALITY_DOMAIN" || true
           fi
-          if [ -s "/etc/letsencrypt/live/$REALITY_DOMAIN/fullchain.pem" ] && [ -s "/etc/letsencrypt/live/$REALITY_DOMAIN/privkey.pem" ]; then
-            TLS_CERT_DIR="/etc/letsencrypt/live/$REALITY_DOMAIN"
+          after=$$(openssl x509 -in "$$CERT" -noout -serial 2>/dev/null || true)
+          if [ -n "$$after" ] && [ "$$after" != "$$before" ]; then
+            TLS_CERT_DIR="/etc/letsencrypt/live/$$REALITY_DOMAIN"
             export TLS_CERT_DIR
-            envsubst '${REALITY_DOMAIN} ${TLS_CERT_DIR}' < /opt/shelt-node/deploy/nginx.conf.template > /etc/nginx/nginx.conf
+            envsubst '$${REALITY_DOMAIN} $${TLS_CERT_DIR}' < /opt/shelt-node/deploy/nginx.conf.template > /etc/nginx/nginx.conf
             if nginx -t; then kill -HUP 1; fi
           fi
           sleep 12h
