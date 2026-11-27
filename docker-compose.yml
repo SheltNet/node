@@ -3,17 +3,20 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    image: ghcr.io/sheltnet/node:dev
     container_name: shelt-node
     environment:
-      NODE_AGENT_TOKEN: "dev-token"
-      NODE_ID: "node-1"
+      NODE_AGENT_TOKEN: "${NODE_AGENT_TOKEN:-dev-token}"
+      NODE_ID: "${NODE_ID:-node-1}"
       CONF_DIR: "/data/xray"
       XRAY_BIN: "/usr/local/bin/xray"
-      PORT: "8081" # API PORT
+      PORT: "8081"
       HOST: "0.0.0.0"
     ports:
-      - "8081:8081" # API
-      - "443:443" # HTTPS
+      - "127.0.0.1:${API_PORT:-8081}:8081"
+    expose:
+      - "443"
+      - "8081"
     volumes:
       - ./data:/data
     cap_add:
@@ -25,3 +28,67 @@ services:
       timeout: 3s
       retries: 3
       start_period: 10s
+
+  nginx-edge:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ghcr.io/sheltnet/node:dev
+    container_name: shelt-nginx
+    entrypoint: ["/usr/bin/dumb-init", "--", "/nginx-entrypoint.sh"]
+    environment:
+      REALITY_DOMAIN: "${REALITY_DOMAIN:-localhost}"
+    depends_on:
+      shelt-node:
+        condition: service_started
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "7654:7654"
+      - "45021:45021"
+    volumes:
+      - ./data/letsencrypt:/etc/letsencrypt
+      - ./data/acme-webroot:/var/www/certbot
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "nginx", "-t"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  certbot:
+    image: certbot/certbot:v4.2.0
+    container_name: shelt-certbot
+    pid: "service:nginx-edge"
+    depends_on:
+      nginx-edge:
+        condition: service_started
+    environment:
+      REALITY_DOMAIN: "${REALITY_DOMAIN:-localhost}"
+      ACME_EMAIL: "${ACME_EMAIL:-}"
+    volumes:
+      - ./data/letsencrypt:/etc/letsencrypt
+      - ./data/acme-webroot:/var/www/certbot
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        if [ "$$REALITY_DOMAIN" = "localhost" ]; then
+          echo "Set REALITY_DOMAIN to enable Let's Encrypt"
+          exec sleep infinity
+        fi
+        while :; do
+          if [ -n "$$ACME_EMAIL" ]; then
+            certbot certonly --webroot -w /var/www/certbot --non-interactive --agree-tos --email "$$ACME_EMAIL" --keep-until-expiring -d "$$REALITY_DOMAIN" || true
+          else
+            certbot certonly --webroot -w /var/www/certbot --non-interactive --agree-tos --register-unsafely-without-email --keep-until-expiring -d "$$REALITY_DOMAIN" || true
+          fi
+          if [ -s "/etc/letsencrypt/live/$$REALITY_DOMAIN/fullchain.pem" ] && [ -s "/etc/letsencrypt/live/$$REALITY_DOMAIN/privkey.pem" ]; then
+            kill -HUP 1 || true
+          fi
+          sleep 12h
+        done
+    restart: unless-stopped
