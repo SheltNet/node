@@ -67,7 +67,7 @@ jobs:
           set -eu
           NODE_IMAGE_TAG=ci REALITY_DOMAIN=ci.example.test ACME_EMAIL= docker compose config -q
           mkdir -p .ci/letsencrypt .ci/nginx data/xray data/letsencrypt data/acme-webroot
-          touch .ci/nginx/nginx.conf
+          touch .ci/nginx/nginx.conf data/nginx.conf
           docker run --rm --entrypoint /nginx-entrypoint.sh -e REALITY_DOMAIN=ci.example.test -e NGINX_CONFIG_TEST_ONLY=true --add-host shelt-node:127.0.0.1 --add-host host.docker.internal:127.0.0.1 -v "$PWD/.ci/letsencrypt:/etc/letsencrypt" -v "$PWD/.ci/nginx/nginx.conf:/etc/nginx/nginx.conf" ghcr.io/sheltnet/node:ci
           private_key="$(docker run --rm --entrypoint /usr/local/bin/xray ghcr.io/sheltnet/node:ci x25519 | sed -n 's/^PrivateKey: //p')"
           test -n "$private_key"
@@ -108,7 +108,7 @@ jobs:
           EOF
           cleanup() {
             docker compose --env-file .ci/smoke.env -p shelt-ci down --remove-orphans >/dev/null 2>&1 || true
-            rm -rf data .ci/smoke.env .ci/letsencrypt .ci/nginx
+            sudo rm -rf data .ci/smoke.env .ci/letsencrypt .ci/nginx
           }
           trap cleanup EXIT
           docker compose --env-file .ci/smoke.env -p shelt-ci up -d --no-build shelt-node nginx-edge
