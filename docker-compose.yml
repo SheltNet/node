@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: ghcr.io/sheltnet/node:dev
+    image: ghcr.io/sheltnet/node:${NODE_IMAGE_TAG:-dev}
     container_name: shelt-node
     environment:
       NODE_AGENT_TOKEN: "${NODE_AGENT_TOKEN:-dev-token}"
@@ -33,7 +33,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: ghcr.io/sheltnet/node:dev
+    image: ghcr.io/sheltnet/node:${NODE_IMAGE_TAG:-dev}
     container_name: shelt-nginx
     entrypoint: ["/usr/bin/dumb-init", "--", "/nginx-entrypoint.sh"]
     environment:
@@ -44,10 +44,10 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      - "80:80"
-      - "443:443"
-      - "7654:7654"
-      - "45021:45021"
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${ADMIN_PORT:-7654}:7654"
+      - "${API_PROXY_PORT:-45021}:45021"
     volumes:
       - ./data/letsencrypt:/etc/letsencrypt
       - ./data/acme-webroot:/var/www/certbot
@@ -61,7 +61,7 @@ services:
       start_period: 5s
 
   certbot:
-    image: ghcr.io/sheltnet/node:dev
+    image: ghcr.io/sheltnet/node:${NODE_IMAGE_TAG:-dev}
     container_name: shelt-certbot
     pid: "service:nginx-edge"
     depends_on:
