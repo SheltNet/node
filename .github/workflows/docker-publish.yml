@@ -71,7 +71,7 @@ jobs:
           docker run --rm --entrypoint /nginx-entrypoint.sh -e REALITY_DOMAIN=ci.example.test -e NGINX_CONFIG_TEST_ONLY=true --add-host shelt-node:127.0.0.1 --add-host host.docker.internal:127.0.0.1 -v "$PWD/.ci/letsencrypt:/etc/letsencrypt" -v "$PWD/.ci/nginx/nginx.conf:/etc/nginx/nginx.conf" ghcr.io/sheltnet/node:ci
           key_material="$(docker run --rm --entrypoint /usr/local/bin/xray ghcr.io/sheltnet/node:ci x25519)"
           private_key="$(printf '%s\n' "$key_material" | sed -n 's/^PrivateKey: //p')"
-          reality_password="$(printf '%s\n' "$key_material" | sed -n -e 's/^Password: //p' -e 's/^PublicKey: //p' -e 's/^Public key: //p' | head -n 1)"
+          reality_password="$(printf '%s\n' "$key_material" | sed -n -e 's/^Password (PublicKey): //p' -e 's/^Password: //p' -e 's/^PublicKey: //p' -e 's/^Public key: //p' | head -n 1)"
           client_id="$(docker run --rm --entrypoint /usr/local/bin/xray ghcr.io/sheltnet/node:ci uuid)"
           test -n "$private_key" && test -n "$reality_password" && test -n "$client_id"
           cat > data/xray/config.json <<EOF
