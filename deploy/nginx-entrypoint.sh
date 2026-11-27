@@ -6,8 +6,10 @@ case "$REALITY_DOMAIN" in
   *[!A-Za-z0-9.-]*|'') echo "Invalid REALITY_DOMAIN" >&2; exit 1 ;;
 esac
 
-mkdir -p "/etc/letsencrypt/live/$REALITY_DOMAIN" /var/www/certbot
-if [ ! -s "/etc/letsencrypt/live/$REALITY_DOMAIN/fullchain.pem" ] || [ ! -s "/etc/letsencrypt/live/$REALITY_DOMAIN/privkey.pem" ]; then
+mkdir -p "/etc/letsencrypt/live" "/etc/letsencrypt/bootstrap/$REALITY_DOMAIN" /var/www/certbot
+TLS_CERT_DIR="/etc/letsencrypt/live/$REALITY_DOMAIN"
+if [ ! -s "$TLS_CERT_DIR/fullchain.pem" ] || [ ! -s "$TLS_CERT_DIR/privkey.pem" ]; then
+  TLS_CERT_DIR="/etc/letsencrypt/bootstrap/$REALITY_DOMAIN"
   openssl req -x509 -nodes -newkey rsa:2048 -days 1 \
     -keyout "/etc/letsencrypt/live/$REALITY_DOMAIN/privkey.pem" \
     -out "/etc/letsencrypt/live/$REALITY_DOMAIN/fullchain.pem" \
@@ -15,6 +17,6 @@ if [ ! -s "/etc/letsencrypt/live/$REALITY_DOMAIN/fullchain.pem" ] || [ ! -s "/et
   chmod 600 "/etc/letsencrypt/live/$REALITY_DOMAIN/privkey.pem"
 fi
 
-envsubst '${REALITY_DOMAIN}' < /opt/shelt-node/deploy/nginx.conf.template > /etc/nginx/nginx.conf
+envsubst '${REALITY_DOMAIN} ${TLS_CERT_DIR}' < /opt/shelt-node/deploy/nginx.conf.template > /etc/nginx/nginx.conf
 nginx -t
 exec nginx -g 'daemon off;'
