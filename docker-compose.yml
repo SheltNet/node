@@ -91,7 +91,7 @@ services:
           if [ -s "/etc/letsencrypt/live/$REALITY_DOMAIN/fullchain.pem" ] && [ -s "/etc/letsencrypt/live/$REALITY_DOMAIN/privkey.pem" ]; then
             TLS_CERT_DIR="/etc/letsencrypt/live/$REALITY_DOMAIN"
             export TLS_CERT_DIR
-            envsubst '${REALITY_DOMAIN} $ ${TLS_CERT_DIR}' < /opt/shelt-node/deploy/nginx.conf.template > /etc/nginx/nginx.conf
+            envsubst '${REALITY_DOMAIN} ${TLS_CERT_DIR}' < /opt/shelt-node/deploy/nginx.conf.template > /etc/nginx/nginx.conf
             if nginx -t; then kill -HUP 1; fi
           fi
           sleep 12h
