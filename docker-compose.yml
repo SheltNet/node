@@ -82,6 +82,7 @@ services:
           echo "Set REALITY_DOMAIN to enable Let's Encrypt"
           exec sleep infinity
         fi
+        if [ "$REALITY_DOMAIN" = "localhost" ]; then echo "Set REALITY_DOMAIN to enable Let's Encrypt"; exec sleep infinity; fi
         while :; do
           CERT="/etc/letsencrypt/live/$$REALITY_DOMAIN/fullchain.pem"
           before=$$(openssl x509 -in "$$CERT" -noout -serial 2>/dev/null || true)
