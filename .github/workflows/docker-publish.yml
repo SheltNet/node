@@ -67,9 +67,4 @@ jobs:
           docker compose config -q
           mkdir -p .ci/letsencrypt .ci/nginx
           touch .ci/nginx/nginx.conf
-          docker run --rm --entrypoint /nginx-entrypoint.sh \\
-            -e REALITY_DOMAIN=ci.example.test \\
-            -e NGINX_CONFIG_TEST_ONLY=true \\
-            -v "$PWD/.ci/letsencrypt:/etc/letsencrypt" \\
-            -v "$PWD/.ci/nginx/nginx.conf:/etc/nginx/nginx.conf" \\
-            ghcr.io/sheltnet/node:ci
+          docker run --rm --entrypoint /nginx-entrypoint.sh -e REALITY_DOMAIN=ci.example.test -e NGINX_CONFIG_TEST_ONLY=true --add-host shelt-node:127.0.0.1 --add-host host.docker.internal:127.0.0.1 -v "$PWD/.ci/letsencrypt:/etc/letsencrypt" -v "$PWD/.ci/nginx/nginx.conf:/etc/nginx/nginx.conf" ghcr.io/sheltnet/node:ci
