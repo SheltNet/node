@@ -73,7 +73,7 @@ services:
     volumes:
       - ./data/letsencrypt:/etc/letsencrypt
       - ./data/acme-webroot:/var/www/certbot
-      - ./data/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./data/nginx.conf:/etc/nginx/nginx.conf
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -88,8 +88,11 @@ services:
           else
             certbot certonly --webroot -w /var/www/certbot --non-interactive --agree-tos --register-unsafely-without-email --keep-until-expiring -d "$$REALITY_DOMAIN" || true
           fi
-          if [ -s "/etc/letsencrypt/live/$$REALITY_DOMAIN/fullchain.pem" ] && [ -s "/etc/letsencrypt/live/$$REALITY_DOMAIN/privkey.pem" ]; then
-            nginx -t && kill -HUP 1 || true
+          if [ -s "/etc/letsencrypt/live/$REALITY_DOMAIN/fullchain.pem" ] && [ -s "/etc/letsencrypt/live/$REALITY_DOMAIN/privkey.pem" ]; then
+            TLS_CERT_DIR="/etc/letsencrypt/live/$REALITY_DOMAIN"
+            export TLS_CERT_DIR
+            envsubst '${REALITY_DOMAIN} $ ${TLS_CERT_DIR}' < /opt/shelt-node/deploy/nginx.conf.template > /etc/nginx/nginx.conf
+            if nginx -t; then kill -HUP 1; fi
           fi
           sleep 12h
         done
