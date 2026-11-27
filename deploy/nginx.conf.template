@@ -1,0 +1,73 @@
+load_module /usr/lib/nginx/modules/ngx_stream_module.so;
+
+worker_processes auto;
+error_log /var/log/nginx/error.log notice;
+pid /var/run/nginx.pid;
+
+events { worker_connections 2048; }
+
+stream {
+    map $ssl_preread_server_name $tls_backend {
+        ${REALITY_DOMAIN} xray;
+        default          legacy_https;
+    }
+
+    upstream xray { server shelt-node:443; }
+    upstream legacy_https { server host.docker.internal:4343; }
+    upstream legacy_http { server host.docker.internal:8080; }
+    upstream legacy_admin { server host.docker.internal:8181; }
+    upstream node_api { server shelt-node:8081; }
+    upstream local_https { server 127.0.0.1:9443; }
+    upstream local_http { server 127.0.0.1:8080; }
+
+    server {
+        listen 443;
+        proxy_pass $tls_backend;
+        ssl_preread on;
+        proxy_connect_timeout 5s;
+        proxy_timeout 1h;
+    }
+
+    server { listen 80; proxy_pass local_http; }
+    server { listen 7654; proxy_pass legacy_admin; }
+    server { listen 45021; proxy_pass node_api; }
+}
+
+http {
+    upstream legacy_http_site { server host.docker.internal:8080; }
+
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    server_tokens off;
+
+    server {
+        listen 8080;
+        location ^~ /.well-known/acme-challenge/ {
+            root /var/www/certbot;
+            default_type text/plain;
+            try_files $uri =404;
+        }
+        location / {
+            proxy_pass http://legacy_http_site;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+        }
+    }
+
+    server {
+        listen 9443 ssl;
+        http2 on;
+        server_name ${REALITY_DOMAIN};
+        ssl_certificate ${TLS_CERT_DIR}/fullchain.pem;
+        ssl_certificate_key ${TLS_CERT_DIR}/privkey.pem;
+        ssl_protocols TLSv1.2 TLSv1.3;
+        ssl_session_cache shared:TLS:10m;
+        ssl_session_timeout 1d;
+        root /usr/share/nginx/html/framevault;
+        index index.html;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy no-referrer always;
+        add_header X-Frame-Options DENY always;
+        location / { try_files $uri $uri/ =404; }
+    }
+}

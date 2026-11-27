@@ -1,7 +1,17 @@
 name: Docker
 
 on:
+  push:
+    branches:
+      - dev
+      - master
+      - 'feat/**'
+  pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   REGISTRY: ghcr.io
@@ -10,7 +20,6 @@ env:
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -39,14 +48,24 @@ jobs:
           tags: |
             type=raw,value=latest,enable=${{ github.ref_name == 'master' }}
             type=ref,event=branch
+            type=raw,value=ci,enable=${{ github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/feat/') }}
 
       - name: Build and push Docker image
-        id: build-and-push
         uses: docker/build-push-action@v5
         with:
           context: .
-          push: ${{ github.event_name != 'pull_request' }}
+          push: ${{ github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/heads/feat/') }}
+          load: ${{ github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/feat/') }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Validate Nginx and Compose configuration
+        if: github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/feat/')
+        run: |
+          set -eu
+          REALITY_DOMAIN=ci.example.test ACME_EMAIL= docker compose config -q
+          mkdir -p .ci/letsencrypt .ci/nginx
+          touch .ci/nginx/nginx.conf
+          docker run --rm --entrypoint /nginx-entrypoint.sh -e REALITY_DOMAIN=ci.example.test -e NGINX_CONFIG_TEST_ONLY=true --add-host shelt-node:127.0.0.1 --add-host host.docker.internal:127.0.0.1 -v "$PWD/.ci/letsencrypt:/etc/letsencrypt" -v "$PWD/.ci/nginx/nginx.conf:/etc/nginx/nginx.conf" ghcr.io/sheltnet/node:ci
