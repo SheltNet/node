@@ -27,3 +27,8 @@ tmp/
 # Compiled bytecode and class files
 **/bin/
 **/classes/
+/data/
+/config/
+.env
+.env.*
+!.env.example

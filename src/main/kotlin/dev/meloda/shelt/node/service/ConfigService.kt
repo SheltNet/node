@@ -28,8 +28,8 @@ class ConfigService(
     private val candidatePath = runtimeDir.resolve("config.candidate.json")
     private val dryRunPath = runtimeDir.resolve("config.dryrun.json")
     private val historyDir = runtimeDir.resolve(".history")
-    private val accessLog = Path.of("/var/log/xray/access.log")
-    private val errorLog = Path.of("/var/log/xray/error.log")
+    private val accessLog = Environment.xrayLogDir.resolve("access.log")
+    private val errorLog = Environment.xrayLogDir.resolve("error.log")
 
     @Volatile
     private var xrayProcess: Process? = null

@@ -43,3 +43,8 @@ bin/
 /.java-version
 
 data/
+/data/
+/config/
+.env
+.env.*
+!.env.example

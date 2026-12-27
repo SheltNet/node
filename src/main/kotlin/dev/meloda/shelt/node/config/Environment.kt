@@ -30,7 +30,11 @@ object Environment {
     }
 
     val nodeAccessToken: String by lazy {
-        require("NODE_AGENT_TOKEN")
+        require<String>("NODE_AGENT_TOKEN").also {
+            require(it.isNotBlank()) {
+                "NODE_AGENT_TOKEN must not be blank"
+            }
+        }
     }
 
     val nodeId: String by lazy {
@@ -43,6 +47,10 @@ object Environment {
 
     val xrayBin: String by lazy {
         get("XRAY_BIN", "/usr/local/bin/xray")
+    }
+
+    val xrayLogDir: Path by lazy {
+        Path.of(get("XRAY_LOG_DIR", "/var/log/xray"))
     }
 
     val xrayConfigPath: Path by lazy {

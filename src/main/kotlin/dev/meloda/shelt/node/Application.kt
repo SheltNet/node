@@ -17,6 +17,8 @@ import kotlinx.serialization.json.Json
 val logger = KtorSimpleLogger("NODE_LOGGER")
 
 fun main() {
+    Environment.nodeAccessToken
+
     embeddedServer(
         factory = Netty,
         configure = {
