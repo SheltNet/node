@@ -37,9 +37,22 @@ fi
 
 echo "Health check passed"
 
+STATUS_URL="http://127.0.0.1:8081/api/v1/status"
+
+test "$(docker exec "$CONTAINER" curl -sS \
+    -o /dev/null -w '%{http_code}' \
+    "$STATUS_URL")" = "401"
+
+test "$(docker exec "$CONTAINER" curl -sS \
+    -o /dev/null -w '%{http_code}' \
+    -H "Authorization: Bearer wrong-token" \
+    "$STATUS_URL")" = "401"
+
+echo "Unauthorized API checks passed"
+
 docker exec "$CONTAINER" curl -fsS \
     -H "Authorization: Bearer $TOKEN" \
-    http://127.0.0.1:8081/api/v1/status
+    "$STATUS_URL"
 
 echo "Authenticated API check passed"
 
